@@ -469,7 +469,7 @@ let RAW=JSON.parse(localStorage.getItem(LS)||'null'), S;
 if(!RAW)S={v:2,cur:newInt(),arch:[]};
 else if(RAW.v===2)S=RAW;
 else S={v:2,cur:{i:RAW.i||{},g:RAW.g||[],concl:RAW.concl||''},arch:[]};
-let C=S.cur; if(!C.p)C.p=[];
+let C=S.cur; if(!C.p)C.p=[]; if(!S.plan)S.plan=[];
 const save=()=>{try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){toast('Mémoire pleine : exporte le rapport')}};
 let DB=null;
 const idb=()=>new Promise(r=>{if(DB)return r(DB);const q=indexedDB.open('carnetcvc',1);
@@ -552,6 +552,108 @@ function mic(tid){
 const taMic=tid=>`<button class="mic" id="m_${tid}" onclick="mic('${tid}')" title="Dicter">🎤</button>`;
 const taLive=tid=>`<div class="interim" id="iv_${tid}"></div>`;
 
+
+/* ---------- planning ---------- */
+const TYPM=['Maintenance','Visite N°1','Visite N°2','Dépannage','Mise en service','Autre'];
+const STATM=['À faire','En cours','Terminée'];
+const isoL=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const parseD=s=>{const a=(s||'').split('-').map(Number);return new Date(a[0],(a[1]||1)-1,a[2]||1)};
+let PD=isoL(new Date()), PV='j';
+function shiftP(n){const d=parseD(PD);
+ if(PV==='j')d.setDate(d.getDate()+n); else if(PV==='s')d.setDate(d.getDate()+7*n); else d.setMonth(d.getMonth()+n);
+ PD=isoL(d);render()}
+function rangeP(){const d=parseD(PD);
+ if(PV==='j')return[isoL(d),isoL(d)];
+ if(PV==='s'){const w=new Date(d),dw=(w.getDay()+6)%7;w.setDate(w.getDate()-dw);const e=new Date(w);e.setDate(e.getDate()+6);return[isoL(w),isoL(e)]}
+ return[isoL(new Date(d.getFullYear(),d.getMonth(),1)),isoL(new Date(d.getFullYear(),d.getMonth()+1,0))]}
+function labelP(){const d=parseD(PD),[a,b]=rangeP();
+ if(PV==='j'){const t=isoL(new Date());return (a===t?"Aujourd'hui — ":'')+d.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'})}
+ if(PV==='s')return 'Semaine du '+parseD(a).toLocaleDateString('fr-FR',{day:'numeric',month:'short'})+' au '+parseD(b).toLocaleDateString('fr-FR',{day:'numeric',month:'short'});
+ return d.toLocaleDateString('fr-FR',{month:'long',year:'numeric'})}
+function listP(){const[a,b]=rangeP();
+ return S.plan.filter(e=>e.d>=a&&e.d<=b).sort((x,y)=>(x.d+x.h).localeCompare(y.d+y.h))}
+function durP(e){if(!e.t0)return'';const f=e.t1?new Date(e.t1):new Date();
+ const m=Math.max(0,Math.round((f-new Date(e.t0))/60000));return (m/60>=1?Math.floor(m/60)+'h'+String(m%60).padStart(2,'0'):m+' min')}
+function newPl(){const e={id:uid(),d:PD,h:'08:00',dur:'',soc:'',adr:'',ville:'',typ:'Maintenance',st:'À faire',
+ pl:{marque:'',modele:'',serie:''},ph:{},note:'',t0:null,t1:null,arch:null};
+ S.plan.push(e);save();go({n:'plane',e:e.id})}
+function setPl(id,k,v){const e=S.plan.find(x=>x.id===id);if(!e)return;
+ if(k.indexOf('pl.')===0)e.pl[k.slice(3)]=v;else e[k]=v;save()}
+function rmPl(id){const ix=S.plan.findIndex(x=>x.id===id);if(ix<0)return;const e=S.plan[ix];
+ S.plan.splice(ix,1);save();render();
+ toastU((e.soc||'Intervention')+' retirée du planning',()=>{S.plan.splice(ix,0,e);save();render()},
+  async()=>{for(const k in (e.ph||{}))for(const q of e.ph[k])await phDel(q)})}
+function startPl(id){const e=S.plan.find(x=>x.id===id);if(!e)return;
+ const go2=()=>{e.t0=new Date().toISOString();e.st='En cours';
+  C.i.client=e.soc||C.i.client; C.i.adr=[e.adr,e.ville].filter(Boolean).join(', ')||C.i.adr;
+  C.i.date=e.d; C.i.visite=e.typ; C.i.plan=e.id; save(); go({n:'home'}); toast('Intervention démarrée')};
+ if(C.g.length||C.p.length)ask("Une intervention est déjà en cours. L'archiver et démarrer celle-ci ?",()=>{archive();C=S.cur=newInt();C.p=[];go2()});
+ else go2()}
+function stopPl(id){const e=S.plan.find(x=>x.id===id);if(!e)return;
+ e.t1=new Date().toISOString();e.st='Terminée';save();render();toast('Temps passé : '+durP(e))}
+function vPlan(){
+ document.getElementById('ttl').textContent='Planning';
+ const L=listP(), tot=L.reduce((a,e)=>{if(!e.t0||!e.t1)return a;return a+(new Date(e.t1)-new Date(e.t0))/60000},0);
+ let h=`<div class="units">
+  ${[['j','Jour'],['s','Semaine'],['m','Mois']].map(([k,n])=>`<button class="ut ${PV===k?'on':''}" onclick="PV='${k}';render()">${n}</button>`).join('')}
+ </div>
+ <div class="ctr"><button class="bg2" style="width:44px" onclick="shiftP(-1)">‹</button>
+  <b style="flex:1;text-align:center;font-size:14px">${esc(labelP())}</b>
+  <button class="bg2" style="width:44px" onclick="shiftP(1)">›</button></div>`;
+ if(PV!=='j')h+=`<div style="background:#eaf2fd;color:#17457f;padding:9px 13px;font-size:13.5px;font-weight:600">${L.length} intervention${L.length>1?'s':''}${tot?' · '+Math.floor(tot/60)+'h'+String(Math.round(tot%60)).padStart(2,'0')+' pointées':''}</div>`;
+ let cur='';
+ h+='<div class="card" style="padding:0">';
+ if(!L.length)h+='<div class="pad" style="color:var(--mu);text-align:center">Aucune intervention sur cette période</div>';
+ L.forEach(e=>{
+  if(PV!=='j'&&e.d!==cur){cur=e.d;h+=`<div class="sec">${esc(parseD(e.d).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'}))}</div>`}
+  const pil=e.st==='Terminée'?'p-ok':(e.st==='En cours'?'p-an':'p-td');
+  h+=`<div class="eq" onclick="go({n:'plane',e:'${e.id}'})">
+   <div class="ic" style="background:${e.st==='Terminée'?'#1a8a4a':'var(--bl)'};font-size:12px">${esc(e.h||'--')}</div>
+   <div class="tt"><b>${esc(e.soc||'Société ?')}</b><span>${esc([e.ville,e.typ,e.dur?e.dur+' h prévues':''].filter(Boolean).join(' · '))}</span></div>
+   <span class="pill ${pil}">${esc(durP(e)||e.st)}</span></div>`});
+ h+='</div>';
+ h+=`<button class="bp" onclick="newPl()">+ Ajouter au planning</button><div style="height:24px"></div>`;
+ app.innerHTML=h}
+function vPlanE(){
+ const e=S.plan.find(x=>x.id===V.e); if(!e)return go({n:'plan'});
+ document.getElementById('ttl').textContent=e.soc||'Intervention planifiée';
+ app.innerHTML=`<div class="card"><div class="pad">
+  <label>Société</label><input value="${esc(e.soc)}" onchange="setPl('${e.id}','soc',this.value)" placeholder="ex : Domo Fluides">
+  <label>Adresse</label><input value="${esc(e.adr)}" onchange="setPl('${e.id}','adr',this.value)" placeholder="rue, n°">
+  <label>Commune</label><input value="${esc(e.ville)}" onchange="setPl('${e.id}','ville',this.value)" placeholder="ex : Montrond-les-Bains">
+  <div class="row">
+   <div><label>Date</label><input type="date" value="${esc(e.d)}" onchange="setPl('${e.id}','d',this.value);render()"></div>
+   <div><label>Heure</label><input type="time" value="${esc(e.h)}" onchange="setPl('${e.id}','h',this.value)"></div></div>
+  <div class="row">
+   <div><label>Durée prévue (h)</label><input value="${esc(e.dur)}" onchange="setPl('${e.id}','dur',this.value)" inputmode="decimal" placeholder="5"></div>
+   <div><label>Type</label><select onchange="setPl('${e.id}','typ',this.value)">${TYPM.map(t=>`<option${t===e.typ?' selected':''}>${esc(t)}</option>`).join('')}</select></div></div>
+ </div></div>
+ <div class="card"><h2>Plaque signalétique</h2><div class="pad" style="padding-top:4px">
+  <div class="row">
+   <div><label>Marque</label><input value="${esc(e.pl.marque)}" onchange="setPl('${e.id}','pl.marque',this.value)"></div>
+   <div><label>Modèle</label><input value="${esc(e.pl.modele)}" onchange="setPl('${e.id}','pl.modele',this.value)"></div></div>
+  <label>N° de série</label><input value="${esc(e.pl.serie)}" onchange="setPl('${e.id}','pl.serie',this.value)">
+  <label>Photo de la plaque</label>
+  <div class="ph">${(e.ph&&e.ph.plaque||[]).map(q=>`<img src="" data-k="${q}" onclick="delPh('plaque','${q}','e','${e.id}')">`).join('')}
+   <button class="add" onclick="addPh('plaque','e','${e.id}')">+</button></div>
+  <div style="height:10px"></div>
+  <label>Note</label>
+  <div class="tarow"><textarea id="ta_pn" onchange="setPl('${e.id}','note',this.value)" placeholder="Accès, contact sur place, consigne — facultatif">${esc(e.note)}</textarea>${taMic('ta_pn')}</div>
+  ${taLive('ta_pn')}
+  <div style="height:10px"></div>
+ </div></div>
+ <div class="card"><h2>Pointage</h2><div class="pad" style="padding-top:6px">
+  ${e.t0?`<div style="font-size:14px;margin-bottom:10px">Arrivée ${esc(new Date(e.t0).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}))}${e.t1?' · Départ '+esc(new Date(e.t1).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}))+' · <b>'+esc(durP(e))+'</b>':' · en cours'}</div>`:''}
+  ${!e.t0?`<button class="bp" onclick="startPl('${e.id}')">Démarrer l'intervention</button>`
+   :(!e.t1?`<button class="bp" style="background:var(--an)" onclick="stopPl('${e.id}')">Terminer et pointer la sortie</button>`
+   :`<button class="bs" onclick="startPl('${e.id}')">Reprendre cette intervention</button>`)}
+ </div></div>
+ <button class="bs" onclick="go({n:'plan'})">Retour au planning</button>
+ <div style="height:10px"></div>
+ <button class="bs" style="color:var(--an);border-color:var(--an)" onclick="rmPl('${e.id}')">Retirer du planning</button>
+ <div style="height:24px"></div>`;
+ loadPh()}
+
 /* ---------- écrans ---------- */
 let V={n:'home'};
 function go(v){if(REC)micOff();if(v.n!=='eq'||v.g!==V.g)OPEN.clear();if(v.n!=='pan')EDITP=false;V=v;render();window.scrollTo(0,0)}
@@ -563,7 +665,7 @@ function render(){
  $('#sub1').textContent=(i.client||'Client ?')+(i.batiment?' · '+i.batiment:'');
  $('#sub2').textContent=i.date?i.date.split('-').reverse().join('/'):'';
  $('#offb').classList.toggle('hide',navigator.onLine);
- ({home:vHome,info:vInfo,add:vAdd,eq:vEq,rep:vRep,arch:vArch,pan:vPan,pane:vPanE})[V.n]();
+ ({home:vHome,info:vInfo,add:vAdd,eq:vEq,rep:vRep,arch:vArch,pan:vPan,pane:vPanE,plan:vPlan,plane:vPlanE})[V.n]();
 }
 
 /* --- accueil --- */
@@ -572,9 +674,20 @@ function vHome(){
  const i=C.i, nb=C.g.length;
  const tot=C.g.reduce((a,g)=>a+g.u.length,0);
  app.innerHTML=`
+ ${(()=>{const t=isoL(new Date()),j=S.plan.filter(e=>e.d===t);
+   return `<div class="card"><div style="display:flex;align-items:center;gap:8px;padding-right:11px">
+    <h2 style="flex:1">Planning du jour — ${j.length}</h2>
+    <button class="bg2" style="padding:7px 12px;font-size:13px" onclick="PV='j';PD=isoL(new Date());go({n:'plan'})">Ouvrir</button></div>
+    ${j.length?j.map(e=>`<div class="eq" onclick="go({n:'plane',e:'${e.id}'})">
+      <div class="ic" style="background:${e.st==='Terminée'?'#1a8a4a':'var(--bl)'};font-size:12px">${esc(e.h||'--')}</div>
+      <div class="tt"><b>${esc(e.soc||'Société ?')}</b><span>${esc([e.ville,e.typ].filter(Boolean).join(' · '))}</span></div>
+      <span class="pill ${e.st==='Terminée'?'p-ok':(e.st==='En cours'?'p-an':'p-td')}">${esc(durP(e)||e.st)}</span></div>`).join('')
+     :'<div class="pad" style="color:var(--mu);text-align:center">Rien de planifié aujourd\'hui</div>'}
+   </div>`})()}
  <div class="card"><h2>Intervention</h2><div class="pad">
    <div style="font-size:15px">${i.client?`<b>${esc(i.client)}</b>`:'<span style="color:var(--mu)">Aucun client saisi</span>'}
    ${i.affaire?`<div style="color:var(--mu);font-size:13px">Affaire ${esc(i.affaire)}</div>`:''}
+   ${i.adr?`<div style="color:var(--mu);font-size:13px">${esc(i.adr)}</div>`:''}
    ${i.batiment||i.local?`<div style="color:var(--mu);font-size:13px">${esc([i.batiment,i.local].filter(Boolean).join(' · '))}</div>`:''}
    ${i.technicien?`<div style="color:var(--mu);font-size:13px">${esc(i.technicien)}</div>`:''}</div>
    <button class="bs" style="margin-top:11px" onclick="go({n:'info'})">Modifier l'intervention</button>
@@ -617,6 +730,7 @@ function vInfo(){
  const i=C.i;
  app.innerHTML=`<div class="card"><div class="pad">
   <label>Client</label><input id="f_client" value="${esc(i.client)}" placeholder="Nom du client">
+  <label>Adresse</label><input id="f_adr" value="${esc(i.adr)}" placeholder="rue, commune">
   <label>Numéro d'affaire</label><input id="f_affaire" value="${esc(i.affaire)}">
   <div class="row"><div><label>Bâtiment</label><input id="f_batiment" value="${esc(i.batiment)}"></div>
   <div><label>Local</label><input id="f_local" value="${esc(i.local)}"></div></div>
@@ -629,7 +743,7 @@ function vInfo(){
  <button class="bs" onclick="closeI()">Clôturer et archiver, puis repartir à neuf</button>
  <div style="height:18px"></div>`;
 }
-function saveInfo(){['client','affaire','batiment','local','technicien','date','visite'].forEach(k=>C.i[k]=$('#f_'+k).value);save();toast('Enregistré');go({n:'home'})}
+function saveInfo(){['client','adr','affaire','batiment','local','technicien','date','visite'].forEach(k=>C.i[k]=$('#f_'+k).value);save();toast('Enregistré');go({n:'home'})}
 function archive(){S.arch.unshift({id:uid(),closed:new Date().toISOString(),i:JSON.parse(JSON.stringify(C.i)),g:JSON.parse(JSON.stringify(C.g)),p:JSON.parse(JSON.stringify(C.p||[])),concl:C.concl})}
 function closeI(){
  if(!C.g.length)return info("Rien à archiver : aucune intervention n'a d'équipement.");
@@ -800,7 +914,7 @@ function rmG(id){ask('Supprimer ce groupe et toute sa saisie ?',()=>{C.g=C.g.fil
 
 /* --- photos --- */
 let PHK=null, PHM='g', PHID=null;
-function phT(){return PHM==='p'?C.p.find(x=>x.id===PHID):C.g.find(x=>x.id===V.g)}
+function phT(){return PHM==='p'?C.p.find(x=>x.id===PHID):PHM==='e'?S.plan.find(x=>x.id===PHID):C.g.find(x=>x.id===V.g)}
 $('#pick').onchange=async e=>{
  const f=e.target.files[0]; if(!f||!PHK)return;
  const b=await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(f)});
@@ -822,7 +936,9 @@ function txt(x){
  const src=x||C, i=src.i, L=[];
  L.push('RAPPORT D\'ENTRETIEN — BEALEM');
  L.push('Client : '+(i.client||'—')+(i.affaire?'   Affaire : '+i.affaire:''));
+ if(i.adr)L.push('Adresse : '+i.adr);
  L.push('Bâtiment : '+(i.batiment||'—')+(i.local?'   Local : '+i.local:''));
+ {const e=S.plan.find(x=>x.id===i.plan); if(e&&e.t0&&e.t1)L.push('Temps passé : '+durP(e));}
  L.push('Technicien : '+(i.technicien||'—')+'   Date : '+(i.date?i.date.split('-').reverse().join('/'):'—')+(i.visite?'   '+i.visite:''));
  L.push('');
  src.g.forEach(g=>{
