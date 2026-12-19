@@ -1,0 +1,1080 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#14498f">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Carnet CVC">
+<title>Carnet CVC — saisie terrain</title>
+<meta name="claude:search" content="Application de saisie terrain pour technicien de maintenance CVC. On crée une intervention, on ajoute un type d'équipement avec son nombre d'unités, et la checklist d'entretien se génère déjà cochée conforme : on ne saisit que les anomalies, les mesures et les photos. Elle produit ensuite un rapport copiable. Ressemble à une checklist mobile de GMAO ou de field service, type MaintainX ou UpKeep.">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{
+--bl:#14498f;--bl2:#2e6fc4;--bg:#f4f6f9;--cd:#fff;--tx:#1a2230;--mu:#5d6b80;
+--ok:#1a8a4a;--okbg:#e6f6ec;--an:#c8341d;--anbg:#fdeae6;--na:#7a8699;--nabg:#eceff3;--bd:#dde3ea}
+html,body{margin:0;padding:0}
+body{font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--tx);padding-bottom:env(safe-area-inset-bottom)}
+.wrap{max-width:720px;margin:0 auto;min-height:100vh;background:var(--bg)}
+header{background:var(--bl);color:#fff;padding:10px 14px;position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:10px;box-shadow:0 2px 8px rgba(0,0,0,.15)}
+header h1{font-size:16px;margin:0;font-weight:600;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bk{background:rgba(255,255,255,.18);border:0;color:#fff;font-size:20px;width:36px;height:36px;border-radius:9px;flex:none}
+.sub{background:var(--bl2);color:#fff;font-size:12.5px;padding:5px 14px;position:sticky;top:56px;z-index:19;display:flex;justify-content:space-between;gap:8px}
+main{padding:12px}
+.card{background:var(--cd);border:1px solid var(--bd);border-radius:12px;margin-bottom:12px;overflow:hidden}
+.card>h2{font-size:13px;text-transform:uppercase;letter-spacing:.4px;color:var(--mu);margin:0;padding:11px 13px 7px;font-weight:700}
+.pad{padding:13px}
+label{display:block;font-size:12.5px;color:var(--mu);margin:9px 0 3px;font-weight:600}
+input,select,textarea{width:100%;padding:11px;border:1px solid var(--bd);border-radius:9px;font:inherit;font-size:16px;background:#fff;color:var(--tx)}
+textarea{min-height:76px;resize:vertical}
+.row{display:flex;gap:9px}.row>*{flex:1}
+button{font:inherit;cursor:pointer;border-radius:10px;border:0}
+.bp{background:var(--bl);color:#fff;padding:14px;width:100%;font-weight:700;font-size:16px}
+.bs{background:#fff;color:var(--bl);border:1.5px solid var(--bl);padding:12px;width:100%;font-weight:600}
+.bg2{background:#eef2f7;color:var(--tx);padding:10px 13px;font-weight:600;border:1px solid var(--bd)}
+.eq{display:flex;align-items:center;gap:11px;padding:13px;border-bottom:1px solid var(--bd);background:#fff;cursor:pointer}
+.eq:last-child{border-bottom:0}
+.eq .ic{width:42px;height:42px;border-radius:10px;background:var(--bl);color:#fff;display:grid;place-items:center;font-weight:700;font-size:14px;flex:none}
+.eq .tt{flex:1;min-width:0}
+.eq .tt b{display:block;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.eq .tt span{font-size:12.5px;color:var(--mu)}
+.pill{font-size:11.5px;padding:3px 9px;border-radius:99px;font-weight:700;white-space:nowrap}
+.p-ok{background:var(--okbg);color:var(--ok)}.p-an{background:var(--anbg);color:var(--an)}.p-td{background:#fff4d6;color:#8a6200}
+.units{display:flex;gap:7px;overflow-x:auto;padding:10px 13px;background:#fff;border-bottom:1px solid var(--bd);position:sticky;top:81px;z-index:18;-webkit-overflow-scrolling:touch}
+.ut{padding:8px 14px;border-radius:99px;background:#eef2f7;color:var(--tx);font-size:14px;font-weight:600;white-space:nowrap;border:1.5px solid transparent}
+.ut.on{background:var(--bl);color:#fff}
+.ut.has-an{border-color:var(--an)}
+.sec{font-size:12px;text-transform:uppercase;letter-spacing:.5px;color:#fff;background:var(--bl2);padding:7px 13px;font-weight:700}
+.ln{border-bottom:1px solid var(--bd);background:#fff}
+.ln .hd{display:flex;align-items:flex-start;gap:11px;padding:12px 13px}
+.ln .tx{flex:1;min-width:0}
+.ln .tx b{font-weight:500;font-size:15px;display:block}
+.ln .tx i{font-style:normal;font-size:12px;color:var(--mu);display:block;margin-top:2px}
+.st{width:46px;height:46px;border-radius:11px;flex:none;font-size:20px;font-weight:700;display:grid;place-items:center;border:1.5px solid transparent}
+.s-ok{background:var(--okbg);color:var(--ok);border-color:#bfe6cd}
+.s-an{background:var(--anbg);color:var(--an);border-color:#f3c3b8}
+.s-na{background:var(--nabg);color:var(--na);border-color:var(--bd)}
+.det{padding:0 13px 13px;display:none}
+.det.on{display:block}
+.mes{display:flex;gap:8px;align-items:center;padding:0 13px 12px}
+.mes input{flex:1}
+.mes span{font-size:13px;color:var(--mu);font-weight:600;white-space:nowrap}
+.ph{display:flex;gap:7px;flex-wrap:wrap;margin-top:9px}
+.ph img{width:66px;height:66px;object-fit:cover;border-radius:9px;border:1px solid var(--bd)}
+.ph .add{width:66px;height:66px;border-radius:9px;border:1.5px dashed var(--bl2);background:#f3f7fd;color:var(--bl2);font-size:24px;display:grid;place-items:center}
+.bar{position:sticky;bottom:0;background:#fff;border-top:1px solid var(--bd);padding:10px 13px;display:flex;gap:9px;z-index:20}
+.bar button{flex:1}
+.tip{background:#eaf2fd;border:1px solid #c4dbf7;color:#17457f;padding:11px 13px;border-radius:10px;font-size:13.5px;margin-bottom:12px}
+.rep{white-space:pre-wrap;font:13.5px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;background:#fff;border:1px solid var(--bd);border-radius:10px;padding:13px;max-height:52vh;overflow:auto}
+.hide{display:none!important}
+.tarow{display:flex;gap:8px;align-items:stretch}
+.tarow textarea{flex:1}
+.mic{width:50px;border-radius:11px;background:#eef2f7;border:1px solid var(--bd);font-size:20px;flex:none;color:var(--bl);line-height:1}
+.mic.on{background:var(--an);color:#fff;border-color:var(--an)}
+.ctr{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:11px 13px;background:#fff;border-bottom:1px solid var(--bd)}
+.ctr b{font-size:14px}
+.qty{display:flex;align-items:center;gap:0;border:1px solid var(--bd);border-radius:10px;overflow:hidden}
+.qty button{width:46px;height:46px;background:#eef2f7;font-size:22px;font-weight:700;color:var(--bl);border-radius:0}
+.qty input{width:62px;text-align:center;border:0;border-left:1px solid var(--bd);border-right:1px solid var(--bd);border-radius:0;font-weight:700;font-size:18px}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:84px;background:#1a2230;color:#fff;padding:11px 18px;border-radius:99px;font-size:14px;z-index:99;opacity:0;transition:.2s;pointer-events:none}
+.toast.on{opacity:1}
+.off{background:#8a6200;color:#fff;font-size:12px;padding:4px 14px;text-align:center}
+#print{display:none}
+@media print{
+ body{background:#fff;font-size:11pt}
+ .wrap>header,.sub,.bar,.units,.tip,.ctr,main,.off,.toast,#modal{display:none!important}
+ #print{display:block;padding:0}
+ .phead{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:3px solid #14498f;padding-bottom:8px;margin-bottom:12px}
+ .phead b{font-size:17pt;color:#14498f;letter-spacing:.5px}
+ .phead span{font-size:8.5pt;color:#444;line-height:1.35}
+ .ptit{font-size:13pt;font-weight:700;text-align:right}
+ .pinfo{width:100%;border-collapse:collapse;margin-bottom:14px;font-size:10pt}
+ .pinfo td{border:1px solid #bbb;padding:4px 7px}
+ .pinfo td:nth-child(odd){background:#eef2f7;width:14%;font-weight:700}
+ .pg{font-size:11.5pt;font-weight:700;color:#fff;background:#14498f;padding:4px 8px;margin:14px 0 7px}
+ .pu{margin:0 0 7px 0;padding-left:10px;border-left:3px solid #dde3ea}
+ .pu b{font-size:10.5pt}
+ .pl{font-size:9.5pt;margin:2px 0 0 12px}
+ .pl.an{color:#a82a15;font-weight:600}
+ .pl.na{color:#555}
+ .pconc{margin-top:16px;border:1px solid #bbb;padding:9px;font-size:10pt}
+ .psig{display:flex;gap:18px;margin-top:22px}
+ .psig div{flex:1;border:1px solid #bbb;height:80px;padding:5px;font-size:9pt;color:#555}
+ .pbreak{page-break-inside:avoid}
+}
+</style>
+</head>
+<body><div class="wrap">
+<header><button class="bk hide" id="bk">←</button><h1 id="ttl">Carnet CVC</h1></header>
+<div class="sub" id="sub"><span id="sub1">Nouvelle intervention</span><span id="sub2"></span></div>
+<div class="off hide" id="offb">Hors connexion — tout est enregistré sur l'appareil</div>
+<main id="app"></main>
+<div id="print"></div>
+</div>
+<div class="toast" id="toast"></div>
+<div id="modal" class="hide" style="position:fixed;inset:0;background:rgba(10,18,30,.55);z-index:200;display:grid;place-items:center;padding:22px">
+ <div style="background:#fff;border-radius:14px;max-width:360px;width:100%;padding:20px">
+  <div id="mmsg" style="font-size:15.5px;margin-bottom:16px;max-height:58vh;overflow:auto"></div>
+  <div style="display:flex;gap:9px"><button class="bg2" style="flex:1" id="mno">Annuler</button><button class="bp" style="flex:1" id="myes">Confirmer</button></div>
+ </div></div>
+<input type="file" id="pick" accept="image/*" capture="environment" class="hide">
+<input type="file" id="rest" accept="application/json,.json" class="hide">
+<script>// Procédures d'entretien BEALEM — transcrites des fiches papier (19/12/2026)
+// m: mesure attendue {l:libellé, u:unité, h:repère}  |  o:true = prestation optionnelle
+const HYDRO = [
+  {t:"Filtre tamis (si présent)", r:"Vidange + nettoyage tamis"},
+  {t:"Filtre magnétique (si présent)", r:"Vidange + nettoyage tamis"},
+  {t:"Vase expansion", r:"contrôle gonflage", m:{l:"Gonflage vase",u:"bar",h:"1,2 bar"}},
+  {t:"Contrôle pression remplissage", m:{l:"Pression",u:"bar",h:"1,5 à 2 bar"}}
+];
+const GEN_CHAUF = [
+  {t:"Manœuvres vannes"},
+  {t:"Contrôle fonctionnement circulateurs"},
+  {t:"Contrôle fonctionnement V3V"},
+  {t:"Vérification générale étanchéité circuits", r:"coulures, points de rouille, purgeurs…"},
+  {t:"Nettoyage local", r:"carton, pièces défectueuses, déchets divers"},
+  {t:"Remplissage livret chaufferie"},
+  {t:"Signature registre sécurité"}
+];
+const RESERVOIR_ECS = [
+  {t:"Contrôle état cuve + calorifuge", r:"Vidange + nettoyage tamis"},
+  {t:"Chasse ballon (point bas)"},
+  {t:"Contrôle anode magnésium"},
+  {t:"Contrôle mitigeur si présent", m:{l:"Température eau mitigée",u:"°C"}},
+  {t:"Contrôle bouclage ECS", r:"Fonctionnement circulateur", m:{l:"Température bouclage ECS",u:"°C"}},
+  {t:"Contrôle température ECS", m:{l:"Température eau chaude",u:"°C"}},
+  {t:"Contrôle groupe sécurité"},
+  {t:"Manœuvres vannes"}
+];
+const OPT_ECS = [
+  {t:"Analyse eau légionelles", o:true},
+  {t:"Analyse eau potabilité", o:true},
+  {t:"Nettoyage complet ballon (vidange totale)", o:true}
+];
+const GEN_LOCAL = [
+  {t:"Vérification générale étanchéité circuits", r:"coulures, points de rouille, purgeurs…"},
+  {t:"Nettoyage local", r:"carton, pièces défectueuses, déchets divers"},
+  {t:"Remplissage livret chaufferie"},
+  {t:"Signature registre sécurité"}
+];
+const FILTRES_AIR = [
+  {t:"Nettoyage volute ventilateur"},
+  {t:"Contrôle courroie si présente"},
+  {t:"Nettoyage filtre", r:"Visite 1 + étiquette"},
+  {t:"Remplacement filtre", r:"Visite 2 + étiquette"},
+  {t:"Vérification étanchéité raccordement", r:"manchettes souples à vérifier"}
+];
+const FRIGO_UE = [
+  {t:"Contrôle étanchéité frigorigène", r:"Test détecteur + coller étiquette (mois + année N+1)", m:{l:"Étiquette posée (mois/année)",u:""}},
+  {t:"Nettoyage échangeur", r:"Karcher clim"},
+  {t:"Nettoyage ventilateur", r:"Karcher clim"},
+  {t:"Contrôle connexions électriques"},
+  {t:"Contrôle fonctionnement"},
+  {t:"Contrôle état général"}
+];
+
+const TYPES = [
+{id:"clim_ui", nom:"Unité intérieure climatisation", fam:"Climatisation", multi:true, s:[
+  {n:"Unité intérieure", l:[
+    {t:"Nettoyage échangeur"},
+    {t:"Nettoyage façade / grille"},
+    {t:"Nettoyage / remplacement filtre"},
+    {t:"Nettoyage bureau si nécessaire"}
+  ]},
+  {n:"Généralités", l:[
+    {t:"Contrôle écoulement condensats", r:"remplir bac condensats (écoulement gravitaire ou pompe de relevage)"},
+    {t:"Test fonctionnement", m:{l:"Température soufflage",u:"°C"}},
+    {t:"Contrôle état général", r:"vérification fonctions + bruit moteur"},
+    {t:"Signature registre sécurité"}
+  ]}
+]},
+{id:"clim_ue", nom:"Unité extérieure clim (mono/multisplit/VRF)", fam:"Climatisation", multi:true, s:[
+  {n:"Unité extérieure", l:FRIGO_UE},
+  {n:"Généralités", l:[{t:"Signature registre sécurité"}]}
+]},
+{id:"ut_eau", nom:"Unité terminale à eau", fam:"Climatisation", multi:true, s:[
+  {n:"Hydraulique général unité int.", l:[
+    {t:"Filtre tamis (si présent) sur hydraulique", r:"Vidange + nettoyage tamis"},
+    {t:"Nettoyage échangeur"},
+    {t:"Nettoyage bureau si nécessaire"},
+    {t:"Nettoyage / remplacement filtre"},
+    {t:"Manœuvres vannes"},
+    {t:"Nettoyage façade / grille"}
+  ]},
+  {n:"Généralités", l:[
+    {t:"Contrôle fonctionnement V2V / V3V (vanne et servomoteur)"},
+    {t:"Contrôle écoulement condensats", r:"remplir bac condensats (gravitaire ou pompe de relevage)"},
+    {t:"Test fonctionnement", m:{l:"Température",u:"°C"}},
+    {t:"Contrôle état général", r:"vérification fonctions + bruit moteur"},
+    {t:"Signature registre sécurité"}
+  ]}
+]},
+{id:"rooftop", nom:"Rooftop", fam:"Climatisation", multi:true, s:[
+  {n:"Bloc thermodynamique", l:FRIGO_UE},
+  {n:"Air neuf", l:[
+    {t:"Nettoyage filtre", r:"Visite 1 + étiquette"},
+    {t:"Remplacement filtre", r:"Visite 2 + étiquette"}
+  ]},
+  {n:"Extraction / soufflage", l:FILTRES_AIR},
+  {n:"Généralités", l:[{t:"Signature registre sécurité"}]}
+]},
+{id:"cta", nom:"CTA (centrale de traitement d'air)", fam:"Ventilation", multi:true, s:[
+  {n:"Air neuf / soufflage", l:FILTRES_AIR},
+  {n:"Rejet / extraction", l:FILTRES_AIR},
+  {n:"Récupérateur", l:[
+    {t:"Nettoyage récupérateur"},
+    {t:"Contrôle courroie si récupérateur à roue"}
+  ]},
+  {n:"Batteries (optionnelles)", l:[
+    {t:"Chaud / froid", o:true},
+    {t:"Manœuvres vannes", o:true},
+    {t:"Contrôle fonctionnement circulateurs", o:true},
+    {t:"Contrôle fonctionnement V3V", o:true},
+    {t:"Vérification générale étanchéité circuits", r:"coulures, points de rouille, purgeurs…", o:true},
+    {t:"Vérification système antigel si présent", r:"thermostat > test bombe froid (= arrêt CTA + ouverture V3V + fermeture volet air neuf)", o:true}
+  ]},
+  {n:"Généralités", l:[
+    {t:"Contrôle fonctionnement"},
+    {t:"Contrôle état général", r:"vérification fonctionnement + bruit moteur"},
+    {t:"Signature registre sécurité"}
+  ]}
+]},
+{id:"vmc", nom:"Extracteur VMC", fam:"Ventilation", multi:true, s:[
+  {n:"Extracteur", l:[
+    {t:"Nettoyage volute ventilateur"},
+    {t:"Contrôle courroie si présente"},
+    {t:"Vérification étanchéité raccordement", r:"manchettes souples à vérifier"}
+  ]},
+  {n:"Généralités", l:[
+    {t:"Contrôle état général", r:"vérification fonctionnement + bruit moteur"},
+    {t:"Signature registre sécurité"}
+  ]}
+]},
+{id:"adiab", nom:"Batterie adiabatique", fam:"Ventilation", multi:true, s:[
+  {n:"Hivernage (octobre)", l:[
+    {t:"Fermer vanne générale EF", o:true},
+    {t:"Ouvrir les vannes de purges", r:"bien vider le réseau eau, si nécessaire déconnecter le réseau", o:true},
+    {t:"Vérifier que le bac est vide", o:true},
+    {t:"Déconnecter le tuyau de sortie de la pompe", o:true}
+  ]},
+  {n:"Remise en service (mai)", l:[
+    {t:"Fermer les purges", o:true},
+    {t:"Reconnecter les tuyaux divers", o:true},
+    {t:"Ouvrir vanne générale EF", o:true}
+  ]},
+  {n:"Entretien", l:[
+    {t:"Sortir et nettoyer le média adiabatique", r:"Karcher clim"},
+    {t:"Nettoyer bac à eau inférieur"},
+    {t:"Contrôler / nettoyer caniveau eau supérieur"},
+    {t:"Contrôle fonctionnement : électrovanne remplissage"},
+    {t:"Contrôle fonctionnement : flotteur niveau eau"},
+    {t:"Contrôle fonctionnement : pompe distribution"},
+    {t:"Contrôle fonctionnement : humidification média"},
+    {t:"Contrôle fonctionnement : électrovanne vidange"}
+  ]},
+  {n:"Généralités", l:[{t:"Signature registre sécurité"}]}
+]},
+{id:"pac_air_eau", nom:"PAC air/eau", fam:"Production", multi:true, s:[
+  {n:"Circuit PAC glycolé", l:[
+    {t:"Filtre tamis", r:"Vidange + nettoyage tamis"},
+    {t:"Filtre magnétique", r:"Vidange + nettoyage tamis"},
+    {t:"Vase expansion", m:{l:"Gonflage vase",u:"bar",h:"1,2 bar"}},
+    {t:"Contrôle pression", m:{l:"Pression",u:"bar",h:"1,5 à 2 bar"}},
+    {t:"Contrôle glycol", r:"20% mini (-7°C) + étiquette température protection gel + année", m:{l:"Glycol",u:"%",h:"20% mini"}}
+  ]},
+  {n:"Circuit PAC eau (si non glycolé)", l:[
+    {t:"Filtre tamis", r:"Vidange + nettoyage tamis", o:true},
+    {t:"Contrôle fonctionnement cordon chauffant", o:true},
+    {t:"Contrôle étanchéité exogel", o:true},
+    {t:"Filtre magnétique", r:"Vidange + nettoyage tamis", o:true},
+    {t:"Vase expansion", m:{l:"Gonflage vase",u:"bar",h:"1,2 bar"}, o:true},
+    {t:"Contrôle pression", m:{l:"Pression",u:"bar",h:"1,5 à 2 bar"}, o:true}
+  ]},
+  {n:"PAC", l:FRIGO_UE},
+  {n:"Généralités local technique", l:GEN_CHAUF}
+]},
+{id:"pac_eau_eau", nom:"PAC eau/eau", fam:"Production", multi:true, s:[
+  {n:"Primaire PAC", l:[
+    {t:"Filtre tamis", r:"Vidange + nettoyage tamis"},
+    {t:"Filtre magnétique", r:"Vidange + nettoyage tamis"},
+    {t:"Vase expansion", m:{l:"Gonflage vase",u:"bar",h:"1,2 bar"}},
+    {t:"Contrôle pression", m:{l:"Pression",u:"bar",h:"1,5 à 2 bar"}},
+    {t:"Contrôle glycol", r:"20% mini (-7°C) + étiquette température + année", m:{l:"Glycol",u:"%",h:"20% mini"}}
+  ]},
+  {n:"Secondaire PAC", l:[
+    {t:"Filtre tamis", r:"Vidange + nettoyage tamis"},
+    {t:"Filtre magnétique", r:"Vidange + nettoyage tamis"},
+    {t:"Vase expansion", m:{l:"Gonflage vase",u:"bar",h:"1,2 bar"}},
+    {t:"Contrôle pression", m:{l:"Pression",u:"bar",h:"1,5 à 2 bar"}}
+  ]},
+  {n:"PAC", l:[
+    {t:"Contrôle étanchéité frigorigène", r:"Test détecteur + coller étiquette (mois + année N+1)", m:{l:"Étiquette posée (mois/année)",u:""}},
+    {t:"Contrôle connexions électriques"},
+    {t:"Contrôle fonctionnement"},
+    {t:"Contrôle état général"}
+  ]},
+  {n:"Généralités local technique", l:GEN_CHAUF}
+]},
+{id:"chauf_gaz", nom:"Chaufferie (gaz)", fam:"Production", multi:true, s:[
+  {n:"Chaudière gaz", l:[
+    {t:"Ramonage corps de chauffe"},
+    {t:"Contrôle état chaudière"},
+    {t:"Contrôle / ramonage cheminée"},
+    {t:"Démontage brûleur", r:"selon notice constructeur"},
+    {t:"Nettoyage tête combustion"},
+    {t:"Nettoyage / contrôle électrodes allumage"},
+    {t:"Nettoyage / contrôle sonde ionisation"},
+    {t:"Nettoyage ventilateur"},
+    {t:"Nettoyage filtre bloc gaz + filtre réseau gaz"},
+    {t:"Contrôle fonctionnement général"},
+    {t:"Mesure et analyse combustion", r:"ticket combustion (photo) + analyse conformité", m:{l:"Rendement / CO2",u:""}},
+    {t:"Contrôle CO ambiant", m:{l:"CO ambiant",u:"ppm",h:"0 ppm"}}
+  ]},
+  {n:"Hydraulique général", l:HYDRO},
+  {n:"Généralités chaufferie", l:[
+    {t:"Manœuvres vannes"},
+    {t:"Contrôle fonctionnement circulateurs"},
+    {t:"Vérifier bac neutralisant condensats"},
+    {t:"Contrôle fonctionnement V3V"},
+    {t:"Vérification générale étanchéité circuits", r:"coulures, points de rouille, purgeurs…"},
+    {t:"Nettoyage local", r:"carton, pièces défectueuses, déchets divers"},
+    {t:"Remplissage livret chaufferie"},
+    {t:"Signature registre sécurité"}
+  ]}
+]},
+{id:"chauf_bois", nom:"Chaufferie (bois)", fam:"Production", multi:true, s:[
+  {n:"Chaudière bois", l:[
+    {t:"Ramonage corps de chauffe"},
+    {t:"Contrôle état chaudière"},
+    {t:"Ramonage cheminée"},
+    {t:"Démontage brûleur", r:"selon notice constructeur"},
+    {t:"Nettoyage assiette combustion"},
+    {t:"Nettoyage / contrôle allumeur"},
+    {t:"Nettoyage ventilateur"},
+    {t:"Nettoyage / contrôle général", r:"selon notice constructeur"},
+    {t:"Mesure et analyse combustion", r:"ticket combustion (photo) + analyse conformité", m:{l:"Rendement / CO2",u:""}}
+  ]},
+  {n:"Hydraulique général", l:HYDRO},
+  {n:"Généralités chaufferie", l:GEN_CHAUF}
+]},
+{id:"surv_chauf", nom:"Surveillance chaufferie", fam:"Production", multi:false, s:[
+  {n:"Hydraulique général", l:HYDRO},
+  {n:"Généralités chaufferie", l:GEN_CHAUF}
+]},
+{id:"aerotherme", nom:"Aérotherme gaz", fam:"Émetteurs gaz", multi:true, s:[
+  {n:"Aérotherme gaz", l:[
+    {t:"Nettoyage échangeur"},
+    {t:"Contrôle / ramonage cheminée - ventouse"},
+    {t:"Nettoyage extracteur fumée"},
+    {t:"Nettoyage filtre bloc gaz + filtre réseau gaz"},
+    {t:"Contrôle état général"},
+    {t:"Contrôle fonctionnement général"},
+    {t:"Contrôle CO ambiant", m:{l:"CO ambiant",u:"ppm",h:"0 ppm"}}
+  ]},
+  {n:"Généralités", l:[{t:"Signature registre sécurité"}]}
+]},
+{id:"radiant", nom:"Épingle / radiant gaz", fam:"Émetteurs gaz", multi:true, s:[
+  {n:"Radiant gaz", l:[
+    {t:"Nettoyage échangeur"},
+    {t:"Contrôle / ramonage cheminée - ventouse"},
+    {t:"Nettoyage extracteur fumée"},
+    {t:"Nettoyage ventilateur"},
+    {t:"Nettoyage filtre bloc gaz + filtre réseau gaz"},
+    {t:"Contrôle état général"},
+    {t:"Contrôle fonctionnement général"},
+    {t:"Contrôle CO ambiant", m:{l:"CO ambiant",u:"ppm",h:"0 ppm"}}
+  ]},
+  {n:"Généralités", l:[{t:"Signature registre sécurité"}]}
+]},
+{id:"ballon_ecs", nom:"Ballon ECS", fam:"Eau", multi:true, s:[
+  {n:"Réservoir ECS", l:RESERVOIR_ECS},
+  {n:"Prestations optionnelles", l:OPT_ECS},
+  {n:"Généralités local technique", l:GEN_LOCAL}
+]},
+{id:"ballon_solaire", nom:"Ballon ECS solaire", fam:"Eau", multi:true, s:[
+  {n:"Primaire solaire", l:[
+    {t:"Manœuvres vannes"},
+    {t:"Contrôle fonctionnement circulateur"},
+    {t:"Vérification générale étanchéité circuits", r:"coulures, points de rouille, purgeurs…"},
+    {t:"Vase expansion", m:{l:"Gonflage vase",u:"bar",h:"1,2 bar"}},
+    {t:"Contrôle pression", m:{l:"Pression",u:"bar",h:"1,5 à 2 bar"}},
+    {t:"Contrôle glycol", r:"30% mini (-15°C) + étiquette température + année en cours", m:{l:"Glycol",u:"%",h:"30% mini"}}
+  ]},
+  {n:"Réservoir ECS", l:RESERVOIR_ECS},
+  {n:"Prestations optionnelles", l:OPT_ECS},
+  {n:"Généralités local technique", l:[
+    {t:"Nettoyage local", r:"carton, pièces défectueuses, déchets divers"},
+    {t:"Remplissage livret chaufferie"},
+    {t:"Signature registre sécurité"}
+  ]}
+]},
+{id:"adoucisseur", nom:"Adoucisseur", fam:"Eau", multi:true, s:[
+  {n:"Entretien", l:[
+    {t:"Nettoyer filtre tamis / cartouche"},
+    {t:"Vérifier niveau de sel"},
+    {t:"Injecter nettoyant résine dans bac"},
+    {t:"Lancer une régénération complète"},
+    {t:"Vérifier dureté de l'eau", r:"voir selon process", m:{l:"Dureté",u:"°TH",h:"< 15 °TH en général"}}
+  ]},
+  {n:"Généralités", l:[{t:"Signature registre sécurité"}]}
+]},
+{id:"autre", nom:"Autre équipement", fam:"Autre", multi:true, libre:true, s:[
+  {n:"Prestations", l:[
+    {t:"Contrôle état général"},
+    {t:"Contrôle fonctionnement général"},
+    {t:"Nettoyage"},
+    {t:"Signature registre sécurité"}
+  ]}
+]}
+];
+
+// Fiches de départ — cas réels relevés sur les interventions de Yannis (source : échanges Claude, oct.-déc. 2026)
+const FICHES=[
+{m:"Argus 166 W2-HA",mq:"aérotherme gaz Winterwarm",c:"A3",s:"Mise en sécurité, afficheur A puis 3",
+ d:"Défaut sonde échangeur (cause 4). Sonde mesurée à 17,6 et 18,8 kΩ : valeurs cohérentes, sonde correcte. Le ventilateur tournait à pleine vitesse en petite puissance. Codes afficheur : L↔b petite puissance, H↔b pleine puissance, P post-ventilation, 0 veille sans défaut."},
+{m:"Argus 166 W2-HA",mq:"aérotherme gaz Winterwarm",c:"A8",s:"Hélice qui vibre, claquement, mise en sécurité",
+ d:"Pressostat ouvert au repos (OL sur les deux câbles du fil noir) : contact non collé, donc pressostat hors de cause. Pistes suivantes : condensateur d'extracteur (à remplacer si plus de 10 % sous la valeur étiquette), puis pression différentielle au pressostat à maintenir au-dessus de 162 Pa environ."},
+{m:"SEET gamme AT (AT 80/95, AT 95 H)",mq:"aérotherme gaz SEET / Yahtec",c:"marche forcée",s:"Faire démarrer sans la GTC ou le thermostat",
+ d:"Carte récepteur fil pilote RFP, interrupteur 3 positions : 1 force la marche, 2 coupe le brûleur, 3 rend la main au thermostat. Pression rampe 9 mbar en G20, arrivée gaz 20 mbar. Séquence : extracteur, préventilation, étincelles, flamme, soufflage vers 30-40 °C. Interdit : envoyer la phase sur le fil pilote, shunter pressostat ou airstat."},
+{m:"Aérotherme gaz sur GTC/GTB",mq:"générique",c:"ne démarre pas",s:"Appareil alimenté mais aucun démarrage",
+ d:"Cause trouvée : neutre presque débranché sur le domino d'alimentation, faux contact. Contrôles conformes par ailleurs : pressostat au repos COM-NC fermé proche de 0 Ω et COM-NO ouvert à l'infini, isolement phase-terre et neutre-terre à l'infini, sonde d'ionisation et électrode propres. Vérifier que la demande GTC arrive réellement avant de mettre l'appareil en cause."},
+{m:"CIAT Floway Classic RHE/PHE",mq:"CTA CIAT, notice FR7565703",c:"52",s:"Défaut filtre",
+ d:"Filtre introduction 1 encrassé, niveau maintenance. N'arrête pas la machine."},
+{m:"CIAT Floway Classic RHE/PHE",mq:"CTA CIAT, notice FR7565703",c:"53",s:"Défaut filtre bouché, machine à l'arrêt",
+ d:"Niveau danger, arrête la CTA. Si le filtre est visuellement propre, suspecter la mesure plutôt que l'encrassement : tubes de pression pincés, débranchés ou inversés, ou offset de calibration. Contrôler le capteur à environ 0 Pa ventilateurs arrêtés avant de recalibrer. Menu 4 : mémoire des 100 derniers défauts horodatés."},
+{m:"CTA CIAT régulation Carel pCO / pGD",mq:"CTA CIAT",c:"Incendie",s:"Défaut incendie, CTA à l'arrêt",
+ d:"Ne s'acquitte que lorsque le contact d'entrée incendie est revenu à l'état normal : contact NF venant du SSI/CMSI ou d'un détecteur autonome de conduit, ce n'est pas un défaut de la CTA. Ne jamais ponter l'entrée incendie. Acquittement pGD : appui court sur la cloche rouge, puis appui maintenu environ 3 secondes."},
+{m:"Fujitsu Airstage V-IV AJY144LALDH",mq:"DRV Fujitsu / Atlantic",c:"53, 41, 42, 108",s:"Codes défaut DRV, entretien et F-Gas",
+ d:"45 kW, R410A, charge usine 11,8 kg, environ 24,6 t éq. CO2. Cassette AUXB004GLEH 600×600, notice NI 923 481 C. Télécommande UTY-RHRY simplifiée, sans historique de défauts. Indicateur filtre réglé par la fonction 11. Étanchéité F-Gas : une étiquette par groupe extérieur, seulement si aucune fuite ; seuil 23,95 kg de R410A pour un contrôle semestriel."},
+{m:"Fujitsu UTY-DTGYZ1",mq:"panneau centralisé DRV Fujitsu",c:"ventilation continue",s:"Garder le ventilateur en marche en chauffage",
+ d:"Mode et Ventil. accessibles par Moniteur, sélection des unités, puis le bouton Fonction. — pas par Groupement ou Réglage qui ne servent qu'à la configuration. Mot de passe par défaut VRFVRF. Un mode absent sur une seule unité du groupe fait disparaître le bouton pour tout le groupe. Solution : rester en Chaud et fixer une vitesse Ventil., pas Auto."},
+{m:"Hitachi PC-ART",mq:"télécommande filaire Hitachi",c:"démarrage automatique",s:"L'unité démarre seule à heure fixe",
+ d:"Programmation horaire active. Annulation : DAY et la flèche SCHEDULE maintenues ensemble plus de 3 secondes. Effet de bord constaté : apparition du verrouillage clavier OPER.LOCK. Si l'appareil redémarre malgré la programmation effacée, la cause est externe : GTC, GTB ou contact reporté sur la carte de l'unité intérieure."},
+{m:"Hoval BIC 960",mq:"chaudière Hoval",c:"E21",s:"Défaut d'allumage",d:"Défaut d'allumage relevé sur site. Détail du diagnostic à recompléter."},
+{m:"MAPAC circuit primaire",mq:"pompe à chaleur MAPAC",c:"A0003",s:"Alarme contrôleur de débit évaporateur et pressostat, vers 06h15",
+ d:"Deux capteurs indépendants qui déclenchent ensemble au redémarrage matinal des pompes orientent vers une cause hydraulique, pas vers une panne de capteur. Après remplacement du vase la veille : vanne d'isolement restée fermée, prégonflage incorrect, air introduit ou glycol dilué. Vase Reflex N 25, prégonflage usine 1,5 bar. Formule : prégonflage = hauteur statique / 10 + 0,2 à 0,3 bar ; remplissage = prégonflage + 0,3 bar."},
+{m:"Thermor 241040 (50 L, 1200 W)",mq:"chauffe-eau, thermostat Cotherm TSE",c:"ne chauffe pas",s:"240 V présents, pas de chauffe",
+ d:"Résistance à environ 44 Ω, continuité A-1 et B-2 à environ 0,3 Ω : conforme. Cause retenue : connexion desserrée en A ou B. Après resserrage, 230 V entre les trous 1 et 2 et 5 A à la pince, chauffe confirmée. Piège : un « OL partout » causé par des pointes de touche trop épaisses pour atteindre les contacts."}
+];
+</script>
+<script>
+/* ---------- stockage ---------- */
+const LS='carnetcvc_v1';
+function newInt(){return {i:{date:new Date().toISOString().slice(0,10)},g:[],concl:''}}
+let RAW=JSON.parse(localStorage.getItem(LS)||'null'), S;
+if(!RAW)S={v:2,cur:newInt(),arch:[]};
+else if(RAW.v===2)S=RAW;
+else S={v:2,cur:{i:RAW.i||{},g:RAW.g||[],concl:RAW.concl||''},arch:[]};
+let C=S.cur; if(!C.p)C.p=[];
+const save=()=>{try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){toast('Mémoire pleine : exporte le rapport')}};
+let DB=null;
+const idb=()=>new Promise(r=>{if(DB)return r(DB);const q=indexedDB.open('carnetcvc',1);
+ q.onupgradeneeded=e=>{e.target.result.createObjectStore('ph')};q.onsuccess=e=>{DB=e.target.result;r(DB)};q.onerror=()=>r(null)});
+async function phPut(k,v){const d=await idb();if(!d)return;d.transaction('ph','readwrite').objectStore('ph').put(v,k)}
+async function phGet(k){const d=await idb();if(!d)return null;return new Promise(r=>{const q=d.transaction('ph').objectStore('ph').get(k);q.onsuccess=()=>r(q.result||null);q.onerror=()=>r(null)})}
+async function phDel(k){const d=await idb();if(!d)return;d.transaction('ph','readwrite').objectStore('ph').delete(k)}
+
+/* ---------- utilitaires ---------- */
+const $=s=>document.querySelector(s), app=$('#app');
+const esc=s=>(s==null?'':String(s)).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const T=id=>TYPES.find(t=>t.id===id);
+let toastT, MCB=null;
+function dlg(html,o){o=o||{};MCB=o.cb||null;
+ const m=document.getElementById('mmsg'),mn=document.getElementById('mno'),my=document.getElementById('myes');
+ m.innerHTML=html;mn.textContent=o.no||'Annuler';mn.classList.toggle('hide',o.showNo===false);my.textContent=o.yes||'Confirmer';
+ document.getElementById('modal').classList.remove('hide')}
+function ask(msg,cb){dlg(esc(msg),{cb})}
+function info(html){dlg(html,{yes:'Compris',showNo:false})}
+function mclose(){document.getElementById('modal').classList.add('hide');MCB=null}
+function toast(m){const t=$('#toast');t.style.pointerEvents='none';t.textContent=m;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),1900)}
+function toastU(m,undo,expire){const t=$('#toast');t.style.pointerEvents='auto';
+ t.innerHTML=esc(m)+' <button id="ub" style="background:#fff;color:#1a2230;padding:6px 13px;margin-left:12px;border-radius:99px;font-weight:700;font-size:13px">Annuler</button>';
+ t.classList.add('on');clearTimeout(toastT);
+ document.getElementById('ub').onclick=()=>{clearTimeout(toastT);t.classList.remove('on');t.style.pointerEvents='none';undo()};
+ toastT=setTimeout(()=>{t.classList.remove('on');t.style.pointerEvents='none';expire&&expire()},7000)}
+const uid=()=>Math.random().toString(36).slice(2,9);
+function lines(ty){const o=[];ty.s.forEach((s,si)=>s.l.forEach((l,li)=>o.push({k:si+'.'+li,s:s.n,si,...l})));return o}
+function stOf(g,k,u){return (g.st[k]&&g.st[k][u])||'ok'}
+function anoCount(g,u){const ty=T(g.t);let n=0;lines(ty).forEach(l=>{const us=u?[u]:g.u.map(x=>x.id);us.forEach(x=>{if(stOf(g,l.k,x)==='ano')n++})});return n}
+function gDone(g){return g.done===true}
+function nok(g){const ty=T(g.t),out=[];
+ lines(ty).forEach(l=>g.u.forEach(u=>{const st=stOf(g,l.k,u.id);if(st==='ok')return;
+  out.push({ui:u.id,un:u.n,t:l.t,s:st,n:(g.no[l.k+'|'+u.id]||g.no[l.k+'|all']||'').trim()})}));
+ return out.sort((a,b)=>(a.s==='ano'?0:1)-(b.s==='ano'?0:1))}
+
+/* ---------- dictée ---------- */
+let REC=null;
+const MICKO="<b>Micro indisponible sur cette version</b><br><br>La page web publiée ici n'a pas accès au micro de l'appareil : c'est une restriction du cadre, pas de l'application. Le bouton fonctionnera dès qu'on aura déménagé l'app sur son propre hébergement.<br><br><b>En attendant</b> : appuie dans le champ texte, puis sur le bouton micro de ton clavier. Il dicte dans n'importe quelle zone de saisie et il fonctionne hors ligne.";
+function micUI(b,on){if(b){b.classList.toggle('on',on);b.textContent=on?'■':'🎤'}}
+function mic(tid){
+ const ta=document.getElementById(tid), b=document.getElementById('m_'+tid); if(!ta)return;
+ if(REC){try{REC.stop()}catch(e){} REC=null; micUI(b,false); return}
+ const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(!SR)return info(MICKO);
+ let r; try{r=new SR()}catch(e){return info(MICKO)}
+ r.lang='fr-FR'; r.interimResults=false; r.continuous=false; r.maxAlternatives=1;
+ r.onstart=()=>micUI(b,true);
+ r.onresult=e=>{let t='';for(let i=0;i<e.results.length;i++)if(e.results[i].isFinal)t+=e.results[i][0].transcript;
+  t=t.trim(); if(!t)return;
+  ta.value=(ta.value.trim()?ta.value.trim()+' ':'')+t;
+  ta.dispatchEvent(new Event('change'))};
+ r.onerror=ev=>{REC=null;micUI(b,false);
+  if(ev.error==='not-allowed'||ev.error==='service-not-allowed')info(MICKO);
+  else if(ev.error==='no-speech')toast('Rien entendu');
+  else if(ev.error!=='aborted')toast('Micro : '+ev.error)};
+ r.onend=()=>{REC=null;micUI(b,false)};
+ REC=r; try{r.start()}catch(e){REC=null;micUI(b,false);info(MICKO)}}
+const taMic=tid=>`<button class="mic" id="m_${tid}" onclick="mic('${tid}')" title="Dicter">🎤</button>`;
+
+/* ---------- écrans ---------- */
+let V={n:'home'};
+function go(v){if(v.n!=='eq'||v.g!==V.g)OPEN.clear();if(v.n!=='pan')EDITP=false;V=v;render();window.scrollTo(0,0)}
+$('#bk').onclick=()=>{if(V.n==='eq'||V.n==='rep'||V.n==='add'||V.n==='info')go({n:'home'});else go({n:'home'})};
+
+function render(){
+ $('#bk').classList.toggle('hide',V.n==='home');
+ const i=C.i;
+ $('#sub1').textContent=(i.client||'Client ?')+(i.batiment?' · '+i.batiment:'');
+ $('#sub2').textContent=i.date?i.date.split('-').reverse().join('/'):'';
+ $('#offb').classList.toggle('hide',navigator.onLine);
+ ({home:vHome,info:vInfo,add:vAdd,eq:vEq,rep:vRep,arch:vArch,pan:vPan,pane:vPanE})[V.n]();
+}
+
+/* --- accueil --- */
+function vHome(){
+ $('#ttl').textContent='Carnet CVC';
+ const i=C.i, nb=C.g.length;
+ const tot=C.g.reduce((a,g)=>a+g.u.length,0);
+ app.innerHTML=`
+ <div class="card"><h2>Intervention</h2><div class="pad">
+   <div style="font-size:15px">${i.client?`<b>${esc(i.client)}</b>`:'<span style="color:var(--mu)">Aucun client saisi</span>'}
+   ${i.affaire?`<div style="color:var(--mu);font-size:13px">Affaire ${esc(i.affaire)}</div>`:''}
+   ${i.batiment||i.local?`<div style="color:var(--mu);font-size:13px">${esc([i.batiment,i.local].filter(Boolean).join(' · '))}</div>`:''}
+   ${i.technicien?`<div style="color:var(--mu);font-size:13px">${esc(i.technicien)}</div>`:''}</div>
+   <button class="bs" style="margin-top:11px" onclick="go({n:'info'})">Modifier l'intervention</button>
+ </div></div>
+ ${nb?'':'<div class="tip">Ajoute un équipement : choisis le type, indique le nombre d\'unités, et la checklist BEALEM se génère déjà cochée conforme. Tu ne touches que les exceptions.</div>'}
+ <div class="card"><div style="display:flex;align-items:center;gap:8px;padding-right:11px">
+   <h2 style="flex:1">Équipements — ${nb} groupe${nb>1?'s':''}, ${tot} unité${tot>1?'s':''}</h2>
+   ${nb?`<button class="bg2" style="padding:7px 12px;font-size:13px" onclick="EDIT=!EDIT;render()">${EDIT?'Terminé':'Modifier'}</button>`:''}</div>
+  ${C.g.map(g=>{const ty=T(g.t);const an=anoCount(g);const pb=nok(g).length;
+   const pill=gDone(g)?(an?`<span class="pill p-an">${an} anomalie${an>1?'s':''}</span>`:'<span class="pill p-ok">Conforme</span>')
+    :(pb?`<span class="pill p-an">${pb} à vérifier</span>`:'<span class="pill p-td">À valider</span>');
+   return `<div class="eq" ${EDIT?'':`onclick="go({n:'eq',g:'${g.id}'})"`}>
+    ${EDIT?'':`<div class="ic">${g.u.length}×</div>`}
+    <div class="tt"><b>${esc(g.nom||ty.nom)}</b><span>${esc(ty.fam)} · ${g.u.length} unité${g.u.length>1?'s':''}</span></div>
+    ${EDIT?`<div style="display:flex;align-items:center;gap:5px;flex:none">
+      <button onclick="decU('${g.id}')" style="width:40px;height:40px;background:#eef2f7;color:var(--bl);font-size:23px;font-weight:700;border:1px solid var(--bd);border-radius:9px;line-height:1">−</button>
+      <b style="min-width:20px;text-align:center;font-size:16px">${g.u.length}</b>
+      <button onclick="incU('${g.id}')" style="width:40px;height:40px;background:#eef2f7;color:var(--bl);font-size:21px;font-weight:700;border:1px solid var(--bd);border-radius:9px;line-height:1">+</button>
+      <button onclick="delG('${g.id}')" title="Supprimer le groupe" style="width:40px;height:40px;background:var(--an);color:#fff;font-size:17px;font-weight:700;border-radius:9px;margin-left:5px;line-height:1">✕</button>
+     </div>`:pill}
+   </div>`}).join('')||'<div class="pad" style="color:var(--mu);text-align:center">Aucun équipement</div>'}
+ </div>
+ ${EDIT?'<div class="tip">Le − retire la dernière unité du groupe, le ✕ supprime le groupe entier. Pour enlever une unité précise, ouvre le groupe et sélectionne-la.</div>':''}
+ ${S.arch.length?`<div class="card"><h2>Interventions archivées — ${S.arch.length}</h2>
+  ${S.arch.map(a=>`<div class="eq" onclick="go({n:'arch',a:'${a.id}'})">
+   <div class="ic" style="background:#5d6b80">OK</div>
+   <div class="tt"><b>${esc(a.i.client||'Sans client')}</b><span>${esc(a.i.date?a.i.date.split('-').reverse().join('/'):'')} · ${a.g.length} groupe${a.g.length>1?'s':''} · ${a.g.reduce((x,g)=>x+g.u.length,0)} unité${a.g.reduce((x,g)=>x+g.u.length,0)>1?'s':''}</span></div>
+   <span class="pill p-ok">Archivée</span></div>`).join('')}
+ </div>`:''}
+ <button class="bp" onclick="go({n:'add'})">+ Ajouter un équipement</button>
+ <div style="height:10px"></div>
+ <button class="bs" onclick="go({n:'pan'})">Base de pannes — rechercher un code défaut</button>
+ ${nb?'<div style="height:10px"></div><button class="bs" onclick="go({n:\'rep\'})">Générer le rapport</button>':''}
+ <div style="height:18px"></div>`;
+}
+
+/* --- infos intervention --- */
+function vInfo(){
+ $('#ttl').textContent='Intervention';
+ const i=C.i;
+ app.innerHTML=`<div class="card"><div class="pad">
+  <label>Client</label><input id="f_client" value="${esc(i.client)}" placeholder="Nom du client">
+  <label>Numéro d'affaire</label><input id="f_affaire" value="${esc(i.affaire)}">
+  <div class="row"><div><label>Bâtiment</label><input id="f_batiment" value="${esc(i.batiment)}"></div>
+  <div><label>Local</label><input id="f_local" value="${esc(i.local)}"></div></div>
+  <label>Technicien</label><input id="f_technicien" value="${esc(i.technicien)}">
+  <div class="row"><div><label>Date</label><input type="date" id="f_date" value="${esc(i.date)}"></div>
+  <div><label>Visite</label><select id="f_visite"><option${i.visite==='Visite n°1'?' selected':''}>Visite n°1</option><option${i.visite==='Visite n°2'?' selected':''}>Visite n°2</option><option${i.visite==='Dépannage'?' selected':''}>Dépannage</option></select></div></div>
+ </div></div>
+ <button class="bp" onclick="saveInfo()">Enregistrer</button>
+ <div style="height:14px"></div>
+ <button class="bs" onclick="closeI()">Clôturer et archiver, puis repartir à neuf</button>
+ <div style="height:18px"></div>`;
+}
+function saveInfo(){['client','affaire','batiment','local','technicien','date','visite'].forEach(k=>C.i[k]=$('#f_'+k).value);save();toast('Enregistré');go({n:'home'})}
+function archive(){S.arch.unshift({id:uid(),closed:new Date().toISOString(),i:JSON.parse(JSON.stringify(C.i)),g:JSON.parse(JSON.stringify(C.g)),p:JSON.parse(JSON.stringify(C.p||[])),concl:C.concl})}
+function closeI(){
+ if(!C.g.length)return info("Rien à archiver : aucune intervention n'a d'équipement.");
+ const ouv=C.g.filter(g=>!gDone(g)).length;
+ ask(ouv?ouv+" groupe"+(ouv>1?"s ne sont":" n'est")+" pas encore validé"+(ouv>1?"s":"")+". Archiver quand même ?":"Clôturer cette intervention et l'archiver sur l'appareil ?",
+  ()=>{archive();C=S.cur=newInt();save();toast('Intervention archivée');go({n:'home'})})}
+function delArch(id){ask("Supprimer définitivement cette intervention archivée et ses photos ?",async()=>{
+ const a=S.arch.find(x=>x.id===id);
+ if(a)for(const g of a.g)for(const k in (g.ph||{}))for(const p of g.ph[k])await phDel(p);
+ S.arch=S.arch.filter(x=>x.id!==id);save();go({n:'home'})})}
+
+/* --- ajout équipement --- */
+function vAdd(){
+ $('#ttl').textContent='Ajouter un équipement';
+ const fams=[...new Set(TYPES.map(t=>t.fam))];
+ app.innerHTML=`<div class="card"><div class="pad">
+  <label>Procédure d'entretien</label>
+  <select id="a_t" onchange="addChg()">${fams.map(f=>`<optgroup label="${esc(f)}">${TYPES.filter(t=>t.fam===f).map(t=>`<option value="${t.id}">${esc(t.nom)}</option>`).join('')}</optgroup>`).join('')}</select>
+  <div id="a_libre" class="hide"><label>Nom de l'équipement</label><input id="a_nom" placeholder="ex : Chaudière Hoval BIC 960"></div>
+  <label>Combien d'unités ?</label>
+  <div class="qty"><button onclick="qd(-1)">−</button><input id="a_n" type="number" min="1" max="60" value="1"><button onclick="qd(1)">+</button></div>
+  <div style="font-size:13px;color:var(--mu);margin-top:8px">Une seule checklist sera créée pour toutes les unités. Tu ne saisis que les exceptions.</div>
+  <label>Préfixe des unités</label><input id="a_pfx" value="UI" placeholder="UI, UE, Aéro…">
+ </div></div>
+ <button class="bp" onclick="addGo()">Créer la checklist</button><div style="height:18px"></div>`;
+ addChg();
+}
+function addChg(){const t=T($('#a_t').value);$('#a_libre').classList.toggle('hide',!t.libre);
+ $('#a_pfx').value=({clim_ui:'UI',clim_ue:'UE',ut_eau:'UT',rooftop:'RT',cta:'CTA',vmc:'EXT',aerotherme:'AERO',radiant:'RAD',ballon_ecs:'BAL',adoucisseur:'ADO',adiab:'ADIA'})[t.id]||'EQ';
+ if(!t.multi)$('#a_n').value=1}
+function qd(d){const e=$('#a_n');e.value=Math.max(1,Math.min(60,(+e.value||1)+d))}
+function addGo(){
+ const t=T($('#a_t').value), n=Math.max(1,Math.min(60,+$('#a_n').value||1)), pfx=($('#a_pfx').value||'EQ').trim();
+ const nom=t.libre?($('#a_nom').value.trim()||t.nom):t.nom;
+ const u=[];for(let k=1;k<=n;k++)u.push({id:uid(),n:pfx+' '+k,loc:'',acces:'',serie:''});
+ C.g.push({id:uid(),t:t.id,nom,u,st:{},no:{},me:{},ph:{},done:false});
+ save();go({n:'eq',g:C.g[C.g.length-1].id});
+}
+
+/* --- checklist --- */
+let CUR='all', EDIT=false, EDITP=false, OPEN=new Set();
+function tog(k){OPEN.has(k)?OPEN.delete(k):OPEN.add(k);render()}
+function delG(id){const ix=C.g.findIndex(x=>x.id===id);if(ix<0)return;
+ const g=C.g[ix], nm=g.nom||T(g.t).nom;
+ C.g.splice(ix,1);save();render();
+ toastU(nm+' supprimé',()=>{C.g.splice(ix,0,g);save();render()},
+  async()=>{for(const k in (g.ph||{}))for(const p of g.ph[k])await phDel(p)})}
+function incU(id){const g=C.g.find(x=>x.id===id);
+ const base=(g.u[g.u.length-1]&&g.u[g.u.length-1].n||'EQ').replace(/\s*\d+\s*$/,'')||'EQ';
+ g.u.push({id:uid(),n:base+' '+(g.u.length+1),loc:'',acces:'',serie:''});save();render()}
+function decU(id){const g=C.g.find(x=>x.id===id);
+ if(g.u.length<=1)return ask("Il ne reste qu'une unité dans ce groupe. Supprimer le groupe entier ?",()=>delG(id));
+ const u=g.u[g.u.length-1], snap={st:{},no:{},me:{},ph:{}};
+ Object.keys(g.st).forEach(k=>{if(g.st[k]&&g.st[k][u.id]!==undefined){snap.st[k]=g.st[k][u.id];delete g.st[k][u.id]}});
+ ['no','me','ph'].forEach(n=>Object.keys(g[n]).forEach(k=>{if(k.endsWith('|'+u.id)){snap[n][k]=g[n][k];delete g[n][k]}}));
+ g.u.pop();save();render();
+ toastU(u.n+' supprimée',()=>{g.u.push(u);
+   Object.keys(snap.st).forEach(k=>{g.st[k]=g.st[k]||{};g.st[k][u.id]=snap.st[k]});
+   ['no','me','ph'].forEach(n=>Object.keys(snap[n]).forEach(k=>g[n][k]=snap[n][k]));
+   save();render()},
+  async()=>{for(const k in snap.ph)for(const p of snap.ph[k])await phDel(p)})}
+function addU(){const g=C.g.find(x=>x.id===V.g);
+ const base=(g.u[g.u.length-1]?.n||'EQ').replace(/\s*\d+\s*$/,'')||'EQ';
+ g.u.push({id:uid(),n:base+' '+(g.u.length+1),loc:'',acces:'',serie:''});save();render();toast('Unité ajoutée')}
+function delU(id){const g=C.g.find(x=>x.id===V.g);
+ if(g.u.length<=1)return info("C'est la dernière unité du groupe. Supprime le groupe entier depuis l'accueil.");
+ const u=g.u.find(x=>x.id===id);
+ ask('Supprimer '+u.n+' et sa saisie ?',()=>{
+  g.u=g.u.filter(x=>x.id!==id);
+  Object.keys(g.st).forEach(k=>{if(g.st[k])delete g.st[k][id]});
+  [g.no,g.me,g.ph].forEach(o=>Object.keys(o).forEach(k=>{if(k.endsWith('|'+id))delete o[k]}));
+  CUR='all';save();render();toast('Unité supprimée')})}
+function vEq(){
+ const g=C.g.find(x=>x.id===V.g); if(!g)return go({n:'home'});
+ const ty=T(g.t);
+ $('#ttl').textContent=g.nom||ty.nom;
+ const ls=lines(ty);
+ const multi=g.u.length>1;
+ if(!multi)CUR=g.u[0].id;
+ if(CUR!=='all'&&!g.u.some(x=>x.id===CUR))CUR='all';
+ const tabs=multi?`<div class="units">
+   <button class="ut ${CUR==='all'?'on':''}" onclick="selU('all')">Toutes (${g.u.length})</button>
+   ${g.u.map(u=>`<button class="ut ${CUR===u.id?'on':''} ${anoCount(g,u.id)?'has-an':''}" onclick="selU('${u.id}')">${esc(u.n)}</button>`).join('')}
+   <button class="ut" style="background:#e3edfa;color:var(--bl);font-weight:700" onclick="addU()">+ unité</button>
+  </div>`:`<div class="units"><button class="ut" style="background:#e3edfa;color:var(--bl);font-weight:700" onclick="addU()">+ unité</button></div>`;
+ const uSel=CUR==='all'?null:g.u.find(x=>x.id===CUR);
+ let h=tabs;
+ h+=`<div class="ctr"><b>${CUR==='all'?'Toutes les unités':esc(uSel.n)}</b>
+   <button class="bg2" onclick="allOk()">Tout conforme</button></div>`;
+ const P=nok(g);
+ h+=P.length
+  ?`<div style="background:var(--anbg);color:var(--an);padding:10px 13px;font-size:13.5px;font-weight:700">${P.length} ligne${P.length>1?'s':''} non conforme${P.length>1?'s':''} — tu les reverras au récapitulatif</div>`
+  :`<div style="background:var(--okbg);color:var(--ok);padding:10px 13px;font-size:13.5px;font-weight:700">Toutes les lignes conformes</div>`;
+ if(uSel){h+=`<div class="card"><div class="pad" style="padding-bottom:4px">
+   <div class="row"><div><label>Nom / repère</label><input value="${esc(uSel.n)}" onchange="setU('${uSel.id}','n',this.value)"></div>
+   <div><label>N° de série</label><input value="${esc(uSel.serie)}" onchange="setU('${uSel.id}','serie',this.value)" placeholder="relevé plaque"></div></div>
+   <label>Localisation</label><input value="${esc(uSel.loc)}" onchange="setU('${uSel.id}','loc',this.value)" placeholder="ex : Bureau 2, 1er étage">
+   <label>Chemin d'accès</label><input value="${esc(uSel.acces)}" onchange="setU('${uSel.id}','acces',this.value)" placeholder="ex : clé accueil, échelle local 12, toiture nord">
+   <div style="height:12px"></div>
+   <button class="bs" style="color:var(--an);border-color:var(--an);padding:9px" onclick="delU('${uSel.id}')">Supprimer cette unité</button>
+   <div style="height:11px"></div></div></div>`;}
+ let cs='';
+ ls.forEach((l,ix)=>{
+  if(ix===0||ls[ix-1].si!==l.si)cs+=`<div class="sec">${esc(l.s)}</div>`;
+  const us=CUR==='all'?g.u.map(x=>x.id):[CUR];
+  const sts=[...new Set(us.map(u=>stOf(g,l.k,u)))];
+  const st=sts.length===1?sts[0]:'mix';
+  const ico={ok:'✓',ano:'!',na:'–',mix:'~'}[st];
+  const cls={ok:'s-ok',ano:'s-an',na:'s-na',mix:'s-na'}[st];
+  const nk=l.k+'|'+(CUR==='all'?'all':CUR);
+  const note=(g.no[nk]||'').trim(), nph=(g.ph[nk]||[]).length;
+  const open=OPEN.has(l.k)||st==='ano'||st==='na';
+  const mark=(!open&&(note||nph))?` <span style="color:var(--bl2);font-weight:700">● ${esc(nph?(note?'note + '+nph+' photo'+(nph>1?'s':''):nph+' photo'+(nph>1?'s':'')):'note')}</span>`:'';
+  cs+=`<div class="ln"><div class="hd">
+   <div class="tx" onclick="tog('${l.k}')"><b>${esc(l.t)}${l.o?' <span style="color:var(--mu);font-weight:400">(option)</span>':''}</b>${l.r?`<i>${esc(l.r)}${mark}</i>`:(mark?`<i>${mark}</i>`:'')}</div>
+   <button class="st ${cls}" onclick="cyc('${l.k}')">${ico}</button></div>`;
+  if(l.m&&st!=='na'){const mk=l.k+'|'+(CUR==='all'?'all':CUR);
+   cs+=`<div class="mes"><span>${esc(l.m.l)}</span><input value="${esc(g.me[mk]||'')}" onchange="setMe('${mk}',this.value)" placeholder="${esc(l.m.h||'valeur')}" inputmode="decimal"><span>${esc(l.m.u)}</span></div>`;}
+  if(open){const nk2=l.k+'|'+(CUR==='all'?'all':CUR);
+   const plh=st==='ano'?"Décris l'anomalie — ce que tu as constaté, pas ce que tu supposes"
+    :st==='na'?"Pourquoi non réalisé ? (équipement absent, hors saison, inaccessible…)"
+    :"Note, remarque, photo des travaux — facultatif";
+   const miss=st!=='ok'&&!(g.no[nk2]||'').trim();
+   const tid='ta'+l.k.replace('.','_');
+   cs+=`<div class="det on"><div class="tarow"><textarea id="${tid}" style="${miss?'border-color:var(--an);background:#fff8f7':''}" placeholder="${esc(plh)}" onchange="setNo('${nk2}',this.value)">${esc(g.no[nk2]||'')}</textarea>${taMic(tid)}</div>
+   <div class="ph" id="ph_${l.k.replace('.','_')}">${(g.ph[nk2]||[]).map(p=>`<img src="" data-k="${p}" onclick="delPh('${nk2}','${p}')">`).join('')}
+   <button class="add" onclick="addPh('${nk2}')">+</button></div></div>`;}
+  cs+='</div>';
+ });
+ h+=`<div class="card" style="padding:0">${cs}</div>
+  <button class="bs" onclick="rmG('${g.id}')" style="color:var(--an);border-color:var(--an)">Supprimer ce groupe</button>
+  <div style="height:80px"></div>`;
+ app.innerHTML=h;
+ app.insertAdjacentHTML('beforeend',`<div class="bar"><button class="bg2" onclick="go({n:'home'})">Retour</button><button class="bp" style="width:auto" onclick="valid('${g.id}')">Valider le groupe</button></div>`);
+ loadPh();
+}
+function selU(u){CUR=u;render()}
+function setU(id,k,v){const g=C.g.find(x=>x.id===V.g);g.u.find(x=>x.id===id)[k]=v;save()}
+function setMe(k,v){const g=C.g.find(x=>x.id===V.g);g.me[k]=v;save()}
+function setNo(k,v){const g=C.g.find(x=>x.id===V.g);g.no[k]=v;save()}
+function cyc(k){
+ const g=C.g.find(x=>x.id===V.g);
+ const us=CUR==='all'?g.u.map(x=>x.id):[CUR];
+ const cur=stOf(g,k,us[0]);
+ const nx={ok:'ano',ano:'na',na:'ok'}[cur];
+ g.st[k]=g.st[k]||{};us.forEach(u=>g.st[k][u]=nx);
+ save();render();
+}
+function allOk(){const g=C.g.find(x=>x.id===V.g);const us=CUR==='all'?g.u.map(x=>x.id):[CUR];
+ Object.keys(g.st).forEach(k=>us.forEach(u=>{if(g.st[k])delete g.st[k][u]}));save();render();toast('Tout conforme')}
+function valid(id){const g=C.g.find(x=>x.id===id),p=nok(g),ty=T(g.t);
+ if(!p.length){g.done=true;save();toast('Groupe validé — tout conforme');return go({n:'home'})}
+ const na=p.filter(x=>x.s==='ano').length, ng=p.length-na;
+ const row=x=>'<div style="padding:7px 0;border-bottom:1px solid var(--bd)">'
+  +'<span style="display:inline-block;min-width:58px;font-size:11.5px;font-weight:700;color:'+(x.s==='ano'?'var(--an)':'var(--na)')+'">'+(x.s==='ano'?'ANOMALIE':'NON FAIT')+'</span> '
+  +esc(x.t)+' <span style="color:var(--mu)">— '+esc(x.un)+'</span>'
+  +(x.n?'<div style="color:var(--mu);font-size:13.5px;padding-left:58px">'+esc(x.n)+'</div>'
+       :'<div style="color:var(--an);font-size:13.5px;padding-left:58px">sans explication écrite</div>')+'</div>';
+ dlg('<b>Récapitulatif — '+esc(g.nom||ty.nom)+'</b>'
+  +'<div style="color:var(--mu);font-size:14px;margin:4px 0 12px">'+g.u.length+' unité'+(g.u.length>1?'s':'')+' · '
+  +na+' anomalie'+(na>1?'s':'')+' · '+ng+' non réalisé'+(ng>1?'s':'')+'. Le reste est conforme.</div>'
+  +p.slice(0,14).map(row).join('')
+  +(p.length>14?'<div style="padding-top:8px;color:var(--mu)">… et '+(p.length-14)+' autre'+(p.length-14>1?'s':'')+'</div>':'')
+  +'<div style="color:var(--mu);font-size:13.5px;margin-top:12px">Valide si tu les as bien vérifiées. Sinon reviens corriger.</div>',
+  {yes:'Valider quand même',no:'Revenir corriger',
+   cb:()=>{g.done=true;save();toast('Groupe validé');go({n:'home'})}})}
+function rmG(id){ask('Supprimer ce groupe et toute sa saisie ?',()=>{C.g=C.g.filter(x=>x.id!==id);save();go({n:'home'})})}
+
+/* --- photos --- */
+let PHK=null, PHM='g', PHID=null;
+function phT(){return PHM==='p'?C.p.find(x=>x.id===PHID):C.g.find(x=>x.id===V.g)}
+$('#pick').onchange=async e=>{
+ const f=e.target.files[0]; if(!f||!PHK)return;
+ const b=await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(f)});
+ const img=new Image(); img.src=b; await new Promise(r=>img.onload=r);
+ const mx=1280, sc=Math.min(1,mx/Math.max(img.width,img.height));
+ const c=document.createElement('canvas'); c.width=img.width*sc|0; c.height=img.height*sc|0;
+ c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+ const d=c.toDataURL('image/jpeg',.72), key='p'+uid();
+ await phPut(key,d);
+ const t=phT(); if(t){t.ph=t.ph||{}; t.ph[PHK]=t.ph[PHK]||[]; t.ph[PHK].push(key); save();}
+ e.target.value=''; render(); toast('Photo enregistrée sur l\'appareil');
+};
+function addPh(k,m,id){PHK=k;PHM=m||'g';PHID=id||null;$('#pick').click()}
+function delPh(k,p,m,id){ask('Supprimer cette photo ?',async()=>{PHM=m||'g';PHID=id||null;const t=phT();if(t)t.ph[k]=(t.ph[k]||[]).filter(x=>x!==p);await phDel(p);save();render()})}
+async function loadPh(){for(const im of document.querySelectorAll('img[data-k]')){const d=await phGet(im.dataset.k);if(d)im.src=d}}
+
+/* --- rapport --- */
+function txt(x){
+ const src=x||C, i=src.i, L=[];
+ L.push('RAPPORT D\'ENTRETIEN — BEALEM');
+ L.push('Client : '+(i.client||'—')+(i.affaire?'   Affaire : '+i.affaire:''));
+ L.push('Bâtiment : '+(i.batiment||'—')+(i.local?'   Local : '+i.local:''));
+ L.push('Technicien : '+(i.technicien||'—')+'   Date : '+(i.date?i.date.split('-').reverse().join('/'):'—')+(i.visite?'   '+i.visite:''));
+ L.push('');
+ src.g.forEach(g=>{
+  const ty=T(g.t), ls=lines(ty);
+  L.push('── '+(g.nom||ty.nom).toUpperCase()+' — '+g.u.length+' unité'+(g.u.length>1?'s':''));
+  g.u.forEach(u=>{
+   const ano=ls.filter(l=>stOf(g,l.k,u.id)==='ano'), na=ls.filter(l=>stOf(g,l.k,u.id)==='na');
+   let head=u.n+(u.loc?' ('+u.loc+')':'')+(u.serie?' — n° '+u.serie:'');
+   L.push(head+' : '+(ano.length?ano.length+' anomalie'+(ano.length>1?'s':''):'entretien conforme, RAS'));
+   if(u.acces)L.push('   Accès : '+u.acces);
+   ano.forEach(l=>{const n=g.no[l.k+'|'+u.id]||g.no[l.k+'|all']||'';
+    L.push('   ⚠ '+l.t+(n?' : '+n:' : anomalie constatée, non détaillée'));});
+   na.forEach(l=>L.push('   – '+l.t+' : non réalisé / sans objet'));
+   ls.forEach(l=>{if(stOf(g,l.k,u.id)!=='ok')return;
+    const ob=(g.no[l.k+'|'+u.id]||g.no[l.k+'|all']||'').trim();
+    if(ob)L.push('   • '+l.t+' : '+ob)});
+  });
+  const mes=[];ls.forEach(l=>{if(!l.m)return;const v=g.me[l.k+'|all'];if(v)mes.push(l.m.l+' : '+v+(l.m.u?' '+l.m.u:''));
+   g.u.forEach(u=>{const w=g.me[l.k+'|'+u.id];if(w)mes.push(l.m.l+' ('+u.n+') : '+w+(l.m.u?' '+l.m.u:''))})});
+  if(mes.length){L.push('   Mesures relevées : '+mes.join(' · '))}
+  L.push('');
+ });
+ if((src.p||[]).length){
+  L.push('── PANNES ET DÉPANNAGES');
+  src.p.forEach((p,n)=>{
+   L.push((n+1)+'. '+(p.modele||p.nom||T(p.t).nom)+(p.serie?' — n° '+p.serie:'')+(p.loc?' ('+p.loc+')':''));
+   L.push('   Type : '+T(p.t).nom+(p.code?'   Code défaut : '+p.code:''));
+   if(p.sympt)L.push('   Constat : '+p.sympt);
+   if(p.diag)L.push('   Diagnostic : '+p.diag);
+   if(p.action)L.push('   Action : '+p.action);
+   L.push('   État à la sortie : '+(p.etat||'non précisé'));
+   const np=(p.ph&&p.ph.photos||[]).length; if(np)L.push('   '+np+' photo'+(np>1?'s':'')+' jointe'+(np>1?'s':''));
+  });
+  L.push('')}
+ const tot=src.g.reduce((a,g)=>a+anoCount(g),0);
+ L.push('CONCLUSION');
+ L.push(src.concl|| (tot?tot+' anomalie(s) relevée(s), voir détail ci-dessus.':'Entretien réalisé conformément aux procédures. Aucune anomalie constatée sur les points contrôlés.'));
+ return L.join('\n');
+}
+function silo(x){
+ const L=[];
+ (x||C).g.forEach(g=>{const ty=T(g.t),ls=lines(ty);
+  g.u.forEach(u=>{
+   const ok=ls.filter(l=>stOf(g,l.k,u.id)==='ok'&&!l.o).map(l=>l.t.toLowerCase());
+   const ano=ls.filter(l=>stOf(g,l.k,u.id)==='ano');
+   let s=u.n+(u.loc?' '+u.loc:'')+' : '+ok.slice(0,6).join(', ');
+   if(ano.length)s+=' — ANOMALIE : '+ano.map(l=>l.t+(g.no[l.k+'|'+u.id]?' ('+g.no[l.k+'|'+u.id]+')':'')).join(' ; ');
+   else s+=' — RAS';
+   L.push(s);
+  });});
+ return L.join('\n');
+}
+function vRep(){
+ $('#ttl').textContent='Rapport';
+ app.innerHTML=`<div class="card"><div class="pad">
+  <label>Conclusion</label>
+  <div class="tarow"><textarea id="r_c" onchange="C.concl=this.value;save();$('#rp').textContent=txt()" placeholder="Laisse vide pour la conclusion automatique">${esc(C.concl)}</textarea>${taMic('r_c')}</div>
+ </div></div>
+ <div class="tip">« Copier pour Silogisme » sort un texte court par unité, prêt à coller dans le champ commentaire de ton GMAO actuel.</div>
+ <div id="rp" class="rep">${esc(txt())}</div>
+ <div style="height:12px"></div>
+ <button class="bp" onclick="cp(txt(),'Rapport copié')">Copier le rapport complet</button>
+ <div style="height:10px"></div>
+ <button class="bs" onclick="pdf()">Enregistrer en PDF</button>
+ <div style="height:10px"></div>
+ <button class="bs" onclick="cp(silo(),'Texte Silogisme copié')">Copier pour Silogisme (texte court)</button>
+ <div style="height:18px"></div>
+ <button class="bp" onclick="closeI()">Clôturer et archiver l'intervention</button>
+ <div style="height:24px"></div>`;
+}
+function cp(t,m){navigator.clipboard?navigator.clipboard.writeText(t).then(()=>toast(m),()=>fb(t)):fb(t);
+ function fb(x){const a=document.createElement('textarea');a.value=x;document.body.appendChild(a);a.select();document.execCommand('copy');a.remove();toast(m)}}
+
+document.getElementById('mno').onclick=mclose;
+document.getElementById('myes').onclick=()=>{const c=MCB;mclose();if(c)c()};
+let PQ={m:'',c:'',go:false};
+function srch(mod,code){
+ mod=(mod||'').trim().toLowerCase(); code=(code||'').trim().toLowerCase(); const r=[];
+ FICHES.forEach(f=>{
+  const hm=(f.m+' '+f.mq).toLowerCase(), hc=(f.c+' '+f.s).toLowerCase();
+  if((!mod||hm.includes(mod))&&(!code||hc.includes(code)))r.push({k:'f',f})});
+ [...S.arch,C].forEach(iv=>{if(!iv)return;
+  (iv.p||[]).forEach(p=>{
+   const hm=((p.modele||'')+' '+(p.serie||'')+' '+(p.nom||'')+' '+T(p.t).nom+' '+(p.loc||'')).toLowerCase();
+   const hc=((p.code||'')+' '+(p.sympt||'')+' '+(p.diag||'')).toLowerCase();
+   if((!mod||hm.includes(mod))&&(!code||hc.includes(code)))r.push({k:'p',p,date:iv.i.date||'',client:iv.i.client||''})});
+  if(!iv.g)return;
+  iv.g.forEach(g=>{const ty=T(g.t),ls=lines(ty);
+   g.u.forEach(u=>ls.forEach(l=>{
+    if(stOf(g,l.k,u.id)==='ok')return;
+    const n=(g.no[l.k+'|'+u.id]||g.no[l.k+'|all']||'').trim(); if(!n)return;
+    const hm=((g.nom||ty.nom)+' '+u.n+' '+(u.serie||'')+' '+(u.loc||'')).toLowerCase();
+    const hc=(n+' '+l.t).toLowerCase();
+    if((!mod||hm.includes(mod))&&(!code||hc.includes(code)))
+     r.push({k:'i',date:iv.i.date||'',client:iv.i.client||'',eq:g.nom||ty.nom,
+      u:u.n+(u.serie?' — n° '+u.serie:'')+(u.loc?' ('+u.loc+')':''),l:l.t,n,st:stOf(g,l.k,u.id)});
+   }))})});
+ return r}
+const ETATS=['Résolu','En attente de pièce','À repasser','Non résolu'];
+function pLabel(p){const n=((p.modele||p.nom)||'').trim();return (n||T(p.t).nom)+(p.code?' — '+p.code:'')}
+function pSub(p){const n=((p.modele||p.nom)||'').trim();
+ return [n?T(p.t).nom:'',p.serie?'n° '+p.serie:'',p.loc].filter(Boolean).join(' · ')||'Aucun détail saisi';}
+function newP(){const p={id:uid(),t:'autre',nom:'',modele:'',serie:'',loc:'',code:'',sympt:'',diag:'',action:'',etat:'Résolu',ph:{}};
+ C.p.push(p);save();go({n:'pane',p:p.id})}
+function delPL(id){const ix=C.p.findIndex(x=>x.id===id);if(ix<0)return;
+ const p=C.p[ix]; C.p.splice(ix,1); save(); render();
+ toastU(pLabel(p)+' supprimée',()=>{C.p.splice(ix,0,p);save();render()},
+  async()=>{for(const k in (p.ph||{}))for(const q of p.ph[k])await phDel(q)})}
+function setP(id,k,v){const p=C.p.find(x=>x.id===id);if(p){p[k]=v;save()}}
+function delP(id){ask('Supprimer cette panne et ses photos ?',async()=>{
+ const p=C.p.find(x=>x.id===id);
+ if(p)for(const k in (p.ph||{}))for(const q of p.ph[k])await phDel(q);
+ C.p=C.p.filter(x=>x.id!==id);save();go({n:'pan'})})}
+function vPanE(){
+ const p=C.p.find(x=>x.id===V.p); if(!p)return go({n:'pan'});
+ document.getElementById('ttl').textContent='Panne';
+ const fams=[...new Set(TYPES.map(t=>t.fam))];
+ app.innerHTML=`<div class="card"><div class="pad">
+  <label>Type d'équipement</label>
+  <select onchange="setP('${p.id}','t',this.value);render()">${fams.map(f=>`<optgroup label="${esc(f)}">${TYPES.filter(t=>t.fam===f).map(t=>`<option value="${t.id}"${t.id===p.t?' selected':''}>${esc(t.nom)}</option>`).join('')}</optgroup>`).join('')}</select>
+  ${T(p.t).libre?`<label>Nom de l'équipement</label><input value="${esc(p.nom)}" onchange="setP('${p.id}','nom',this.value)" placeholder="ex : Aérotherme atelier nord">`:''}
+  <div class="row">
+   <div><label>Modèle</label><input value="${esc(p.modele)}" onchange="setP('${p.id}','modele',this.value)" placeholder="ex : Argus 166 W2-HA"></div>
+   <div><label>N° de série</label><input value="${esc(p.serie)}" onchange="setP('${p.id}','serie',this.value)" placeholder="plaque"></div></div>
+  <label>Localisation</label><input value="${esc(p.loc)}" onchange="setP('${p.id}','loc',this.value)" placeholder="ex : atelier nord, toiture">
+  <label>Code défaut</label><input value="${esc(p.code)}" onchange="setP('${p.id}','code',this.value)" placeholder="ex : A3, 53, E21">
+  <label>Constat / symptôme</label>
+  <div class="tarow"><textarea id="ta_sym" onchange="setP('${p.id}','sympt',this.value)" placeholder="Ce que tu vois ou ce que le client signale">${esc(p.sympt)}</textarea>${taMic('ta_sym')}</div>
+  <label>Contrôles et diagnostic</label>
+  <div class="tarow"><textarea id="ta_dia" onchange="setP('${p.id}','diag',this.value)" placeholder="Mesures relevées, éléments contrôlés, cause retenue">${esc(p.diag)}</textarea>${taMic('ta_dia')}</div>
+  <label>Action réalisée</label>
+  <div class="tarow"><textarea id="ta_act" onchange="setP('${p.id}','action',this.value)" placeholder="Ce qui a été fait, pièce remplacée, réglage">${esc(p.action)}</textarea>${taMic('ta_act')}</div>
+  <label>État à la sortie</label><select onchange="setP('${p.id}','etat',this.value)">${ETATS.map(e=>`<option${e===p.etat?' selected':''}>${esc(e)}</option>`).join('')}</select>
+  <label>Photos</label>
+  <div class="ph">${(p.ph&&p.ph.photos||[]).map(q=>`<img src="" data-k="${q}" onclick="delPh('photos','${q}','p','${p.id}')">`).join('')}
+   <button class="add" onclick="addPh('photos','p','${p.id}')">+</button></div>
+  <div style="height:12px"></div>
+ </div></div>
+ <button class="bp" onclick="go({n:'pan'})">Enregistrer et revenir</button>
+ <div style="height:10px"></div>
+ <button class="bs" style="color:var(--an);border-color:var(--an)" onclick="delP('${p.id}')">Supprimer cette panne</button>
+ <div style="height:24px"></div>`;
+ loadPh()}
+function entete(n,fb){
+ const mo=PQ.m.trim(), co=PQ.c.trim();
+ const cible=mo?'« '+esc(mo)+' »':'toute la base';
+ if(fb)return `<div style="background:#fff4d6;border:1px solid #e8cf8a;border-radius:11px;padding:12px 13px;margin-bottom:11px">
+  <div style="color:#8a6200;font-weight:700;font-size:14.5px">Aucune intervention avec le code « ${esc(co)} »</div>
+  <div style="color:#6b4e00;font-size:13.5px;margin-top:4px">Recherche élargie à toutes les interventions sur ${cible} — ${n} résultat${n>1?'s':''}</div></div>`;
+ const crit=[co?'code « '+esc(co)+' »':'', mo?'modèle « '+esc(mo)+' »':''].filter(Boolean).join(' · ');
+ return `<div style="background:#eaf2fd;border:1px solid #c4dbf7;border-radius:11px;padding:12px 13px;margin-bottom:11px">
+  <div style="color:var(--bl);font-weight:700;font-size:14.5px">${n} résultat${n>1?'s':''}${co?' pour le code « '+esc(co)+' »':''}</div>
+  <div style="color:#17457f;font-size:13.5px;margin-top:4px">${crit?'Recherche : '+crit:'Toute la base, aucun filtre'}</div></div>`}
+function doS(){PQ={m:document.getElementById('p_m').value,c:document.getElementById('p_c').value,go:true};render()}
+function vPan(){
+ document.getElementById('ttl').textContent='Base de pannes';
+ let r=[],fb=false;
+ if(PQ.go){r=srch(PQ.m,PQ.c); if(!r.length&&PQ.c.trim()){r=srch(PQ.m,'');fb=true}}
+ const card=x=>x.k==='p'
+  ?`<div class="card"><div class="pad">
+     <div style="display:flex;gap:8px;align-items:flex-start"><span class="pill p-an" style="flex:none">Panne</span>
+     <div><b>${esc(x.p.modele||x.p.nom||T(x.p.t).nom)}</b><div style="font-size:12.5px;color:var(--mu)">${esc([T(x.p.t).nom,x.p.serie?'n° '+x.p.serie:'',x.p.loc].filter(Boolean).join(' · '))}</div></div></div>
+     <div style="margin-top:9px;font-size:13px;color:var(--mu)">${esc(x.date?x.date.split('-').reverse().join('/'):'')}${x.client?' · '+esc(x.client):''} · ${esc(x.p.etat||'')}</div>
+     ${x.p.code?`<div style="margin-top:6px"><b style="color:var(--an)">${esc(x.p.code)}</b>${x.p.sympt?' — '+esc(x.p.sympt):''}</div>`:(x.p.sympt?`<div style="margin-top:6px">${esc(x.p.sympt)}</div>`:'')}
+     ${x.p.diag?`<div style="margin-top:5px;font-size:14.5px"><b>Diagnostic :</b> ${esc(x.p.diag)}</div>`:''}
+     ${x.p.action?`<div style="margin-top:4px;font-size:14.5px"><b>Action :</b> ${esc(x.p.action)}</div>`:''}</div></div>`
+  :x.k==='f'
+  ?`<div class="card"><div class="pad">
+     <div style="display:flex;gap:8px;align-items:flex-start"><span class="pill p-td" style="flex:none">Fiche</span>
+     <div><b>${esc(x.f.m)}</b><div style="font-size:12.5px;color:var(--mu)">${esc(x.f.mq)}</div></div></div>
+     <div style="margin-top:9px"><b style="color:var(--an)">${esc(x.f.c)}</b> — ${esc(x.f.s)}</div>
+     <div style="margin-top:7px;font-size:14.5px">${esc(x.f.d)}</div></div></div>`
+  :`<div class="card"><div class="pad">
+     <div style="display:flex;gap:8px;align-items:flex-start"><span class="pill ${x.st==='ano'?'p-an':'p-td'}" style="flex:none">${x.st==='ano'?'Anomalie':'Non réalisé'}</span>
+     <div><b>${esc(x.eq)}</b><div style="font-size:12.5px;color:var(--mu)">${esc(x.u)}</div></div></div>
+     <div style="margin-top:9px;font-size:13px;color:var(--mu)">${esc(x.date?x.date.split('-').reverse().join('/'):'')}${x.client?' · '+esc(x.client):''}</div>
+     <div style="margin-top:5px"><b>${esc(x.l)}</b></div>
+     <div style="margin-top:4px;font-size:14.5px">${esc(x.n)}</div></div></div>`;
+ app.innerHTML=`
+ <div class="card"><div style="display:flex;align-items:center;gap:8px;padding-right:11px">
+   <h2 style="flex:1">Pannes de cette intervention — ${C.p.length}</h2>
+   ${C.p.length?`<button class="bg2" style="padding:7px 12px;font-size:13px" onclick="EDITP=!EDITP;render()">${EDITP?'Terminé':'Modifier'}</button>`:''}</div>
+  ${C.p.map(p=>`<div class="eq" ${EDITP?'':`onclick="go({n:'pane',p:'${p.id}'})"`}>
+   ${EDITP?'':'<div class="ic" style="background:var(--an)">!</div>'}
+   <div class="tt"><b>${esc(pLabel(p))}</b><span>${esc(pSub(p))}</span></div>
+   ${EDITP?`<button onclick="delPL('${p.id}')" style="background:var(--an);color:#fff;width:42px;height:42px;font-size:17px;font-weight:700;border-radius:9px;flex:none;line-height:1">✕</button>`
+    :`<span class="pill ${p.etat==='Résolu'?'p-ok':'p-td'}">${esc(p.etat)}</span>`}</div>`).join('')
+   ||'<div class="pad" style="color:var(--mu);text-align:center">Aucune panne déclarée</div>'}
+  ${EDITP?'<div style="padding:10px 13px;font-size:13px;color:var(--mu);border-top:1px solid var(--bd)">Le ✕ supprime la panne. Un bandeau Annuler reste 7 secondes.</div>':''}
+ </div>
+ <button class="bp" onclick="newP()">+ Déclarer une panne</button>
+ <div style="height:18px"></div>
+ <div class="sec" style="border-radius:10px 10px 0 0">Rechercher dans l'historique</div>
+ <div class="card" style="border-radius:0 0 12px 12px;margin-top:0"><div class="pad">
+  <label>Modèle ou numéro de série</label>
+  <input id="p_m" value="${esc(PQ.m)}" placeholder="ex : Argus 166, AJY144LALDH, Floway, Hoval">
+  <label>Code défaut</label>
+  <input id="p_c" value="${esc(PQ.c)}" placeholder="ex : A3, 53, E21 — vide pour tout voir sur ce modèle">
+ </div></div>
+ <button class="bp" onclick="doS()">Rechercher</button>
+ <div style="height:14px"></div>
+ ${!PQ.go?'<div class="tip">Cherche par modèle, par code défaut, ou les deux. La base contient les cas déjà traités sur tes interventions, et se remplit à chaque intervention que tu archives.</div>':''}
+ ${PQ.go?(r.length?entete(r.length,fb)+r.slice(0,40).map(card).join(''):
+  `<div style="background:#fff4d6;border:1px solid #e8cf8a;border-radius:11px;padding:12px 13px;margin-bottom:11px">
+   <div style="color:#8a6200;font-weight:700;font-size:14.5px">Aucun résultat${PQ.c.trim()?' pour le code « '+esc(PQ.c.trim())+' »':''}</div>
+   <div style="color:#6b4e00;font-size:13.5px;margin-top:4px">${PQ.m.trim()?'Rien non plus sur « '+esc(PQ.m.trim())+' » en élargissant à tout l\'équipement.':'Aucune correspondance dans la base.'}</div></div>
+   <div class="card"><div class="pad" style="text-align:center;color:var(--mu)">Soit le modèle est écrit autrement, soit ce cas n\'a pas encore été rencontré. La base grossit à chaque intervention archivée.</div></div>`):''}
+ <div style="height:24px"></div>`}
+function vArch(){const a=S.arch.find(x=>x.id===V.a);if(!a)return go({n:'home'});
+ document.getElementById('ttl').textContent='Intervention archivée';
+ app.innerHTML=`<div class="tip">Archivée le ${esc(new Date(a.closed).toLocaleString('fr-FR',{dateStyle:'short',timeStyle:'short'}))}. Lecture seule, conservée sur l'appareil.</div>
+ <div class="rep">${esc(txt(a))}</div><div style="height:12px"></div>
+ <button class="bp" onclick="cp(txt(S.arch.find(x=>x.id==='${a.id}')),'Rapport copié')">Copier le rapport</button><div style="height:10px"></div>
+ <button class="bs" onclick="cp(silo(S.arch.find(x=>x.id==='${a.id}')),'Texte Silogisme copié')">Copier pour Silogisme</button><div style="height:10px"></div>
+ <button class="bs" style="color:var(--an);border-color:var(--an)" onclick="delArch('${a.id}')">Supprimer de l'archive</button><div style="height:24px"></div>`}
+function repHTML(x){
+ const src=x||C, i=src.i, d=i.date?i.date.split('-').reverse().join('/'):'—';
+ let h=`<div class="phead"><div><b>bēalem</b><br><span>1412 rue Charles de Gaulle — 42210 Marclopt<br>04.77.54.41.49 — contact@bealem.com</span></div>
+  <div class="ptit">RAPPORT D'ENTRETIEN<br><span style="font-size:9pt;font-weight:400">${esc(i.visite||'')}</span></div></div>
+  <table class="pinfo">
+   <tr><td>Client</td><td>${esc(i.client||'—')}</td><td>Affaire</td><td>${esc(i.affaire||'—')}</td></tr>
+   <tr><td>Bâtiment</td><td>${esc(i.batiment||'—')}</td><td>Local</td><td>${esc(i.local||'—')}</td></tr>
+   <tr><td>Technicien</td><td>${esc(i.technicien||'—')}</td><td>Date</td><td>${esc(d)}</td></tr></table>`;
+ src.g.forEach(g=>{const ty=T(g.t),ls=lines(ty);
+  h+=`<div class="pg">${esc((g.nom||ty.nom).toUpperCase())} — ${g.u.length} unité${g.u.length>1?'s':''}</div>`;
+  g.u.forEach(u=>{
+   const ano=ls.filter(l=>stOf(g,l.k,u.id)==='ano'), na=ls.filter(l=>stOf(g,l.k,u.id)==='na');
+   h+=`<div class="pu pbreak"><b>${esc(u.n)}${u.loc?' ('+esc(u.loc)+')':''}${u.serie?' — n° '+esc(u.serie):''}</b> : ${ano.length?esc(ano.length+' anomalie'+(ano.length>1?'s':'')):'entretien conforme, RAS'}`;
+   if(u.acces)h+=`<div class="pl">Accès : ${esc(u.acces)}</div>`;
+   ano.forEach(l=>{const n=g.no[l.k+'|'+u.id]||g.no[l.k+'|all']||'';
+    h+=`<div class="pl an">⚠ ${esc(l.t)}${n?' : '+esc(n):' : anomalie constatée'}</div>`});
+   na.forEach(l=>h+=`<div class="pl na">– ${esc(l.t)} : non réalisé / sans objet</div>`);
+   ls.forEach(l=>{if(stOf(g,l.k,u.id)!=='ok')return;
+    const ob=(g.no[l.k+'|'+u.id]||g.no[l.k+'|all']||'').trim();
+    if(ob)h+=`<div class="pl">• ${esc(l.t)} : ${esc(ob)}</div>`});
+   h+='</div>'});
+  const mes=[];ls.forEach(l=>{if(!l.m)return;const v=g.me[l.k+'|all'];if(v)mes.push(l.m.l+' : '+v+(l.m.u?' '+l.m.u:''));
+   g.u.forEach(u=>{const w=g.me[l.k+'|'+u.id];if(w)mes.push(l.m.l+' ('+u.n+') : '+w+(l.m.u?' '+l.m.u:''))})});
+  if(mes.length)h+=`<div class="pl"><b>Mesures relevées :</b> ${esc(mes.join(' · '))}</div>`});
+ if((src.p||[]).length){h+='<div class="pg">PANNES ET DÉPANNAGES</div>';
+  src.p.forEach((p,n)=>{h+=`<div class="pu pbreak"><b>${n+1}. ${esc(p.modele||p.nom||T(p.t).nom)}${p.serie?' — n° '+esc(p.serie):''}${p.loc?' ('+esc(p.loc)+')':''}</b>
+   <div class="pl">Type : ${esc(T(p.t).nom)}${p.code?' — Code défaut : '+esc(p.code):''}</div>
+   ${p.sympt?`<div class="pl">Constat : ${esc(p.sympt)}</div>`:''}
+   ${p.diag?`<div class="pl">Diagnostic : ${esc(p.diag)}</div>`:''}
+   ${p.action?`<div class="pl">Action : ${esc(p.action)}</div>`:''}
+   <div class="pl"><b>État à la sortie : ${esc(p.etat||'non précisé')}</b></div></div>`})}
+ const tot=src.g.reduce((a,g)=>a+anoCount(g),0);
+ h+=`<div class="pconc"><b>CONCLUSION</b><br>${esc(src.concl||(tot?tot+' anomalie(s) relevée(s), voir détail ci-dessus.':'Entretien réalisé conformément aux procédures. Aucune anomalie constatée sur les points contrôlés.'))}</div>
+  <div class="psig"><div>Signature technicien</div><div>Signature client</div></div>`;
+ return h}
+function pdf(x){document.getElementById('print').innerHTML=repHTML(x);setTimeout(()=>window.print(),60)}
+async function backup(){
+ const ph={}; const d=await idb();
+ if(d){const all=await new Promise(r=>{const q=d.transaction('ph').objectStore('ph').openCursor();const o={};
+  q.onsuccess=e=>{const c=e.target.result;if(c){o[c.key]=c.value;c.continue()}else r(o)};q.onerror=()=>r({})});
+  Object.assign(ph,all)}
+ const blob=new Blob([JSON.stringify({app:'carnet-cvc',v:2,date:new Date().toISOString(),S,ph})],{type:'application/json'});
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);
+ a.download='carnet-cvc-'+new Date().toISOString().slice(0,10)+'.json';a.click();
+ setTimeout(()=>URL.revokeObjectURL(a.href),4000);toast('Sauvegarde enregistrée')}
+function restore(f){const fr=new FileReader();
+ fr.onload=async()=>{try{const j=JSON.parse(fr.result);
+  if(j.app!=='carnet-cvc')return info('Ce fichier n\'est pas une sauvegarde Carnet CVC.');
+  ask('Remplacer toutes les données actuelles par cette sauvegarde ?',async()=>{
+   S=j.S;C=S.cur;if(!C.p)C.p=[];
+   for(const k in (j.ph||{}))await phPut(k,j.ph[k]);
+   save();go({n:'home'});toast('Sauvegarde restaurée')})}
+  catch(e){info('Fichier illisible.')}};
+ fr.readAsText(f)}
+if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+document.getElementById('rest').onchange=e=>{if(e.target.files[0])restore(e.target.files[0]);e.target.value=''};
+addEventListener('online',render);addEventListener('offline',render);
+
+try{window.claude?.hot?.snapshot(()=>({S,V,CUR}))}catch(e){}
+try{const H=window.claude?.hot;
+ if(H&&H.ready){H.ready(d=>{if(d&&d.S){S=d.S;C=S.cur;V=d.V||{n:'home'};CUR=d.CUR||'all'}render()})}else render();
+}catch(e){render()}
+</script>
+</body></html>
