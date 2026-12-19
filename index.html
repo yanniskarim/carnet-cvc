@@ -72,7 +72,9 @@ button{font:inherit;cursor:pointer;border-radius:10px;border:0}
 .tarow{display:flex;gap:8px;align-items:stretch}
 .tarow textarea{flex:1}
 .mic{width:50px;border-radius:11px;background:#eef2f7;border:1px solid var(--bd);font-size:20px;flex:none;color:var(--bl);line-height:1}
-.mic.on{background:var(--an);color:#fff;border-color:var(--an)}
+.mic.on{background:var(--an);color:#fff;border-color:var(--an);animation:pulse 1.1s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.55}}
+.interim{font-size:13.5px;color:var(--bl2);font-style:italic;min-height:0;padding:4px 2px 0}
 .ctr{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:11px 13px;background:#fff;border-bottom:1px solid var(--bd)}
 .ctr b{font-size:14px}
 .qty{display:flex;align-items:center;gap:0;border:1px solid var(--bd);border-radius:10px;overflow:hidden}
@@ -507,30 +509,52 @@ function nok(g){const ty=T(g.t),out=[];
 /* ---------- dictée ---------- */
 let REC=null;
 const MICKO="<b>Micro indisponible sur cette version</b><br><br>La page web publiée ici n'a pas accès au micro de l'appareil : c'est une restriction du cadre, pas de l'application. Le bouton fonctionnera dès qu'on aura déménagé l'app sur son propre hébergement.<br><br><b>En attendant</b> : appuie dans le champ texte, puis sur le bouton micro de ton clavier. Il dicte dans n'importe quelle zone de saisie et il fonctionne hors ligne.";
+let RECSTOP=false, RECN=0, RECT0=0, RECTID=null;
 function micUI(b,on){if(b){b.classList.toggle('on',on);b.textContent=on?'■':'🎤'}}
+function micOff(){ // arrêt volontaire ou changement d'écran
+ RECSTOP=true;
+ if(REC){try{REC.abort()}catch(e){}}
+ const b=RECTID&&document.getElementById('m_'+RECTID); micUI(b,false);
+ const iv=RECTID&&document.getElementById('iv_'+RECTID); if(iv)iv.textContent='';
+ REC=null; RECTID=null}
 function mic(tid){
  const ta=document.getElementById(tid), b=document.getElementById('m_'+tid); if(!ta)return;
- if(REC){try{REC.stop()}catch(e){} REC=null; micUI(b,false); return}
+ if(REC){micOff();toast('Dictée arrêtée');return}
  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
  if(!SR)return info(MICKO);
  let r; try{r=new SR()}catch(e){return info(MICKO)}
- r.lang='fr-FR'; r.interimResults=false; r.continuous=false; r.maxAlternatives=1;
+ r.lang='fr-FR'; r.interimResults=true; r.continuous=true; r.maxAlternatives=1;
+ RECSTOP=false; RECN=0; RECT0=Date.now(); RECTID=tid;
  r.onstart=()=>micUI(b,true);
- r.onresult=e=>{let t='';for(let i=0;i<e.results.length;i++)if(e.results[i].isFinal)t+=e.results[i][0].transcript;
-  t=t.trim(); if(!t)return;
-  ta.value=(ta.value.trim()?ta.value.trim()+' ':'')+t;
-  ta.dispatchEvent(new Event('change'))};
- r.onerror=ev=>{REC=null;micUI(b,false);
-  if(ev.error==='not-allowed'||ev.error==='service-not-allowed')info(MICKO);
-  else if(ev.error==='no-speech')toast('Rien entendu');
-  else if(ev.error!=='aborted')toast('Micro : '+ev.error)};
- r.onend=()=>{REC=null;micUI(b,false)};
- REC=r; try{r.start()}catch(e){REC=null;micUI(b,false);info(MICKO)}}
+ r.onresult=e=>{
+  let fin='',itm='';
+  for(let i=e.resultIndex;i<e.results.length;i++){
+   const tr=e.results[i][0].transcript;
+   if(e.results[i].isFinal)fin+=tr+' '; else itm+=tr;
+  }
+  const iv=document.getElementById('iv_'+tid); if(iv)iv.textContent=itm.trim();
+  fin=fin.trim(); if(!fin)return;
+  RECN=0;
+  ta.value=(ta.value.trim()?ta.value.trim()+' ':'')+fin;
+  ta.dispatchEvent(new Event('change'));
+  ta.scrollTop=ta.scrollHeight};
+ r.onerror=ev=>{
+  if(ev.error==='no-speech'||ev.error==='aborted')return;          // le silence ne coupe plus rien
+  if(ev.error==='not-allowed'||ev.error==='service-not-allowed'){micOff();return info(MICKO)}
+  if(ev.error==='network'){micOff();return info("<b>Dictée indisponible sans réseau</b><br><br>La dictée de Chrome passe par les serveurs Google : elle a besoin d'une connexion.<br><br>En chaufferie ou en sous-sol, utilise le <b>micro de ton clavier</b> : il fonctionne hors ligne si le pack de langue française est installé sur le téléphone.")}
+  toast('Micro : '+ev.error)};
+ r.onend=()=>{
+  if(RECSTOP||REC!==r){micUI(b,false);return}
+  if(Date.now()-RECT0>300000){micOff();toast('Dictée arrêtée après 5 min');return}
+  if(++RECN>80){micOff();toast('Dictée interrompue');return}
+  try{r.start()}catch(e){setTimeout(()=>{if(!RECSTOP&&REC===r){try{r.start()}catch(_){micOff()}}},350)}};
+ REC=r; try{r.start();toast('Dictée en cours — réappuie pour arrêter')}catch(e){micOff();info(MICKO)}}
 const taMic=tid=>`<button class="mic" id="m_${tid}" onclick="mic('${tid}')" title="Dicter">🎤</button>`;
+const taLive=tid=>`<div class="interim" id="iv_${tid}"></div>`;
 
 /* ---------- écrans ---------- */
 let V={n:'home'};
-function go(v){if(v.n!=='eq'||v.g!==V.g)OPEN.clear();if(v.n!=='pan')EDITP=false;V=v;render();window.scrollTo(0,0)}
+function go(v){if(REC)micOff();if(v.n!=='eq'||v.g!==V.g)OPEN.clear();if(v.n!=='pan')EDITP=false;V=v;render();window.scrollTo(0,0)}
 $('#bk').onclick=()=>{if(V.n==='eq'||V.n==='rep'||V.n==='add'||V.n==='info')go({n:'home'});else go({n:'home'})};
 
 function render(){
@@ -730,7 +754,7 @@ function vEq(){
     :"Note, remarque, photo des travaux — facultatif";
    const miss=st!=='ok'&&!(g.no[nk2]||'').trim();
    const tid='ta'+l.k.replace('.','_');
-   cs+=`<div class="det on"><div class="tarow"><textarea id="${tid}" style="${miss?'border-color:var(--an);background:#fff8f7':''}" placeholder="${esc(plh)}" onchange="setNo('${nk2}',this.value)">${esc(g.no[nk2]||'')}</textarea>${taMic(tid)}</div>
+   cs+=`<div class="det on"><div class="tarow"><textarea id="${tid}" style="${miss?'border-color:var(--an);background:#fff8f7':''}" placeholder="${esc(plh)}" onchange="setNo('${nk2}',this.value)">${esc(g.no[nk2]||'')}</textarea>${taMic(tid)}</div>${taLive(tid)}
    <div class="ph" id="ph_${l.k.replace('.','_')}">${(g.ph[nk2]||[]).map(p=>`<img src="" data-k="${p}" onclick="delPh('${nk2}','${p}')">`).join('')}
    <button class="add" onclick="addPh('${nk2}')">+</button></div></div>`;}
   cs+='</div>';
@@ -855,7 +879,7 @@ function vRep(){
  $('#ttl').textContent='Rapport';
  app.innerHTML=`<div class="card"><div class="pad">
   <label>Conclusion</label>
-  <div class="tarow"><textarea id="r_c" onchange="C.concl=this.value;save();$('#rp').textContent=txt()" placeholder="Laisse vide pour la conclusion automatique">${esc(C.concl)}</textarea>${taMic('r_c')}</div>
+  <div class="tarow"><textarea id="r_c" onchange="C.concl=this.value;save();$('#rp').textContent=txt()" placeholder="Laisse vide pour la conclusion automatique">${esc(C.concl)}</textarea>${taMic('r_c')}</div>${taLive('r_c')}
  </div></div>
  <div class="tip">« Copier pour Silogisme » sort un texte court par unité, prêt à coller dans le champ commentaire de ton GMAO actuel.</div>
  <div id="rp" class="rep">${esc(txt())}</div>
@@ -926,11 +950,11 @@ function vPanE(){
   <label>Localisation</label><input value="${esc(p.loc)}" onchange="setP('${p.id}','loc',this.value)" placeholder="ex : atelier nord, toiture">
   <label>Code défaut</label><input value="${esc(p.code)}" onchange="setP('${p.id}','code',this.value)" placeholder="ex : A3, 53, E21">
   <label>Constat / symptôme</label>
-  <div class="tarow"><textarea id="ta_sym" onchange="setP('${p.id}','sympt',this.value)" placeholder="Ce que tu vois ou ce que le client signale">${esc(p.sympt)}</textarea>${taMic('ta_sym')}</div>
+  <div class="tarow"><textarea id="ta_sym" onchange="setP('${p.id}','sympt',this.value)" placeholder="Ce que tu vois ou ce que le client signale">${esc(p.sympt)}</textarea>${taMic('ta_sym')}</div>${taLive('ta_sym')}
   <label>Contrôles et diagnostic</label>
-  <div class="tarow"><textarea id="ta_dia" onchange="setP('${p.id}','diag',this.value)" placeholder="Mesures relevées, éléments contrôlés, cause retenue">${esc(p.diag)}</textarea>${taMic('ta_dia')}</div>
+  <div class="tarow"><textarea id="ta_dia" onchange="setP('${p.id}','diag',this.value)" placeholder="Mesures relevées, éléments contrôlés, cause retenue">${esc(p.diag)}</textarea>${taMic('ta_dia')}</div>${taLive('ta_dia')}
   <label>Action réalisée</label>
-  <div class="tarow"><textarea id="ta_act" onchange="setP('${p.id}','action',this.value)" placeholder="Ce qui a été fait, pièce remplacée, réglage">${esc(p.action)}</textarea>${taMic('ta_act')}</div>
+  <div class="tarow"><textarea id="ta_act" onchange="setP('${p.id}','action',this.value)" placeholder="Ce qui a été fait, pièce remplacée, réglage">${esc(p.action)}</textarea>${taMic('ta_act')}</div>${taLive('ta_act')}
   <label>État à la sortie</label><select onchange="setP('${p.id}','etat',this.value)">${ETATS.map(e=>`<option${e===p.etat?' selected':''}>${esc(e)}</option>`).join('')}</select>
   <label>Photos</label>
   <div class="ph">${(p.ph&&p.ph.photos||[]).map(q=>`<img src="" data-k="${q}" onclick="delPh('photos','${q}','p','${p.id}')">`).join('')}
