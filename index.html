@@ -86,6 +86,8 @@ button{font:inherit;cursor:pointer;border-radius:10px;border:0}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:84px;background:#1a2230;color:#fff;padding:11px 18px;border-radius:99px;font-size:14px;z-index:99;opacity:0;transition:.2s;pointer-events:none}
 .toast.on{opacity:1}
 .off{background:#8a6200;color:#fff;font-size:12px;padding:4px 14px;text-align:center}
+.revbar{background:#5d3bbf;color:#fff;font-size:13px;padding:7px 13px;display:flex;align-items:center;gap:10px;position:sticky;top:81px;z-index:18}
+.revbar button{background:#fff;color:#5d3bbf;font-weight:700;padding:5px 12px;border-radius:99px;font-size:12.5px}
 #print{display:none}
 @media print{
  body{background:#fff;font-size:11pt}
@@ -114,6 +116,7 @@ button{font:inherit;cursor:pointer;border-radius:10px;border:0}
 <body><div class="wrap">
 <header><button class="bk" id="gear" title="Profil"><svg viewBox="0 0 24 24" width="21" height="21" fill="currentColor" style="display:block;margin:auto"><circle cx="12" cy="8" r="4"/><path d="M12 14c-4.4 0-8 2.6-8 5.2V21h16v-1.8c0-2.6-3.6-5.2-8-5.2z"/></svg></button><button class="bk hide" id="bk">←</button><h1 id="ttl">Carnet CVC</h1><span id="rolep"></span></header>
 <div class="sub" id="sub"><span id="sub1">Nouvelle intervention</span><span id="sub2"></span></div>
+<div class="revbar hide" id="revbar"></div>
 <div class="off hide" id="offb">Hors connexion — tout est enregistré sur l'appareil</div>
 <main id="app"></main>
 <div id="print"></div>
@@ -987,10 +990,7 @@ function vPlanE(){
   <div class="row">
    <div><label>Date</label><input type="date" value="${esc(e.d)}" onchange="setPl('${e.id}','d',this.value);render()" ${RO()?'disabled':''}></div>
    <div><label>Heure</label><input type="time" value="${esc(e.h)}" onchange="setPl('${e.id}','h',this.value)" ${RO()?'disabled':''}></div></div>
-  <div class="row">
-   <div><label>Durée prévue (h)</label><input value="${esc(e.dur)}" onchange="setPl('${e.id}','dur',this.value)" inputmode="decimal" placeholder="5" ${RO()?'disabled':''}></div>
-   <div><label>Nature</label><input value="${esc(natLabel(e))}" disabled></div></div>
-  <div style="font-size:12.5px;color:var(--mu);margin-top:6px">La nature se déduit des travaux à réaliser, plus bas.</div>
+  <label>Durée prévue (h)</label><input value="${esc(e.dur)}" onchange="setPl('${e.id}','dur',this.value)" inputmode="decimal" placeholder="5" ${RO()?'disabled':''}>
  </div></div>
  <div class="card"><h2>Plaque signalétique</h2><div class="pad" style="padding-top:4px">
   <div class="row">
@@ -1119,6 +1119,11 @@ function render(){
  $('#sub2').textContent=i.date?i.date.split('-').reverse().join('/'):'';
  $('#offb').classList.toggle('hide',navigator.onLine);
  $('#rolep').textContent=S.role==='sup'?'Superviseur':'Technicien';
+ const rb=document.getElementById('revbar');
+ if(REV){const a=S.arch.find(x=>x.id===REV);
+  rb.classList.remove('hide');
+  rb.innerHTML=`<span style="flex:1">Revue — ${esc((a&&a.i.client)||'intervention archivée')}</span><button onclick="revEnd()">Terminer</button>`;
+ } else rb.classList.add('hide');
  ({home:vHome,info:vInfo,add:vAdd,eq:vEq,rep:vRep,arch:vArch,pan:vPan,pane:vPanE,plan:vPlan,plane:vPlanE,mod:vMod,ins:vIns,inse:vInsE,store:vStore})[V.n]();
 }
 
@@ -1135,6 +1140,34 @@ function openWork(){const t=workTarget();
  if(t.n==='mod'){const G=gsOf(t.mode); if(G.length===1)return go({n:'eq',g:G[0].id})}
  if(t.n==='ins'&&C.ins.length===1)return go({n:'inse',i:C.ins[0].id});
  go(t)}
+function techCard(e){
+ return `<div class="card" style="overflow:hidden">
+   <div style="background:var(--bl);color:#fff;display:flex;align-items:center;gap:12px;padding:12px 14px">
+    <div style="font-size:19px;font-weight:800">${esc(e.h||'--:--')}</div>
+    <div style="flex:1;font-size:15px;font-weight:700;font-style:italic">${esc(natLabel(e))}</div></div>
+   <div style="display:flex">
+    <div style="width:86px;background:#e8eff9;color:var(--bl);padding:13px 10px;text-align:center;flex:none">
+     <div style="font-size:11.5px;font-weight:700;text-transform:uppercase">Durée</div>
+     <div style="font-size:21px;font-weight:800">${esc(e.dur||'—')}</div>
+     <div style="font-size:11px">heures</div></div>
+    <div style="flex:1;padding:13px 14px;min-width:0">
+     <div style="font-size:19px;font-weight:800">${esc(e.soc||'Société ?')}</div>
+     <div style="color:var(--mu);font-size:14px;margin-top:3px">${esc([e.adr,e.ville].filter(Boolean).join(', ')||'Adresse non renseignée')}</div>
+     ${e.reftel||e.tel?`<div style="margin-top:9px"><a href="tel:${esc((e.reftel||e.tel).replace(/\s/g,''))}" style="color:var(--bl);font-weight:700;font-size:14px">${esc(e.ref?e.ref+' · ':'')}${esc(e.reftel||e.tel)}</a></div>`:''}
+     ${eqLabel(e).length?`<div style="margin-top:10px">${eqLabel(e).map(x=>`<div style="font-size:14.5px;font-weight:600">• ${esc(x)}</div>`).join('')}</div>`:''}
+     ${(e.pl&&(e.pl.marque||e.pl.modele||e.pl.serie))?`<div style="margin-top:7px;color:var(--mu);font-size:13.5px">${esc([e.pl.marque,e.pl.modele,e.pl.serie?'n° '+e.pl.serie:''].filter(Boolean).join(' · '))}</div>`:''}
+     <div style="margin-top:10px"><span style="background:#f0a500;color:#fff;font-weight:800;font-style:italic;padding:6px 16px;border-radius:99px;font-size:13.5px">${esc(natLabel(e))}</span></div>
+    </div></div>
+   ${e.instr?`<div style="border-top:1px solid var(--bd);padding:12px 14px;background:#eaf2fd;color:#17457f;font-size:14px;white-space:pre-wrap">${esc(e.instr)}</div>`:''}
+   <div style="border-top:1px solid var(--bd);padding:13px 14px">
+    ${e.t0?`<div style="font-size:13.5px;color:var(--mu);margin-bottom:10px">Arrivée ${esc(new Date(e.t0).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}))}${e.t1?' · Départ '+esc(new Date(e.t1).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}))+' · '+esc(durP(e)):' · en cours depuis '+esc(durP(e))}</div>`:''}
+    ${!e.t0?`<button class="bp" onclick="startPl('${e.id}')">Démarrer l'intervention</button>`
+     :(!e.t1?`<button class="bp" onclick="openWork()">Ouvrir mes travaux</button>
+       <div style="height:9px"></div><button class="bs" onclick="go({n:'pan'})">Signaler une panne</button>
+       <div style="height:9px"></div><button class="bs" style="color:var(--an);border-color:var(--an)" onclick="stopPl('${e.id}')">Terminer et pointer la sortie</button>`
+     :`<button class="bs" onclick="startPl('${e.id}')">Reprendre cette intervention</button>`)}
+   </div>
+  </div>`}
 function planRow(e){
  const run=!!e.t0&&!e.t1, fin=!!e.t1;
  const bg=run?'#1a8a4a':(fin?'#5d6b80':'#8a94a6');
@@ -1147,6 +1180,7 @@ function planRow(e){
   <div class="tt" style="${run?'':'opacity:.72'}"><b>${esc(e.soc||'Société ?')}</b><span>${esc([e.ville,natLabel(e),eqLabel(e).join(', ')].filter(Boolean).join(' · '))}</span></div>
   ${pill}</div>`}
 function vHome(){
+ if(REV){REV=null;C=S.cur}
  $('#ttl').textContent='Carnet CVC';
  const i=C.i, t=isoL(new Date());
  const j=S.plan.filter(e=>e.d===t&&!e.closed&&(!RO()||e.val));
@@ -1185,23 +1219,18 @@ function vHome(){
   +archCard+'<div style="height:24px"></div>';
   return}
 
- const enCours=pe&&pe.t0&&!pe.t1;
  const hasWork=gsOf('ent').length||gsOf('mes').length||C.ins.length||C.p.length;
- app.innerHTML=planCard
- +(enCours?`<div class="card"><h2>Intervention en cours</h2><div class="pad">
-   <div style="font-size:15px"><b>${esc(pe.soc||'Société ?')}</b>
-    ${pe.ville||pe.adr?`<div style="color:var(--mu);font-size:13px">${esc([pe.adr,pe.ville].filter(Boolean).join(', '))}</div>`:''}
-    <div style="color:var(--mu);font-size:13px">${esc(natLabel(pe))} · démarrée à ${esc(new Date(pe.t0).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}))}</div></div>
-   ${pe.instr?`<div class="tip" style="margin-top:11px;white-space:pre-wrap">${esc(pe.instr)}</div>`:'<div style="height:11px"></div>'}
-   <button class="bp" onclick="openWork()">Ouvrir mes travaux</button>
-   <div style="height:9px"></div>
-   <button class="bs" onclick="go({n:'pan'})">Signaler une panne</button>
-   <div style="height:9px"></div>
-   <button class="bs" onclick="go({n:'plane',e:'${pe.id}'})">Pointer la sortie</button>
-  </div></div>`
-  :`<div class="tip">Ouvre une intervention de ton planning et appuie sur « Démarrer » pour commencer à saisir.</div>`)
+ app.innerHTML=`<div class="ctr"><b style="flex:1;font-size:14px;text-transform:capitalize">${esc(parseD(t).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'}))}</b>
+   <button class="bg2" style="padding:7px 12px;font-size:13px" onclick="PV='j';PD=isoL(new Date());go({n:'plan'})">Jour · semaine · mois</button></div>
+  <div style="height:12px"></div>`
+ +(j.length?j.map(techCard).join('')
+   :`<div class="tip">Aucune intervention aujourd'hui. Regarde les jours suivants avec le bouton en haut.</div>`)
+ +(suiv.length?`<div class="card"><h2>À venir</h2>${suiv.map(e=>`<div class="eq" onclick="go({n:'plane',e:'${e.id}'})">
+    <div class="ic" style="background:#8a94a6;font-size:11px">${esc(parseD(e.d).toLocaleDateString('fr-FR',{day:'2-digit',month:'2-digit'}))}</div>
+    <div class="tt"><b>${esc(e.soc||'Société ?')}</b><span>${esc([e.h,e.ville,natLabel(e)].filter(Boolean).join(' · '))}</span></div>
+    <span class="pill p-td">À venir</span></div>`).join('')}</div>`:'')
  +(hasWork?`<button class="bs" onclick="go({n:'rep'})">Générer le rapport</button><div style="height:14px"></div>`:'')
- +archCard+'<div style="height:24px"></div>';
+ +'<div style="height:24px"></div>';
 }
 
 /* --- infos intervention --- */
@@ -1268,7 +1297,11 @@ function addGo(){
 }
 
 /* --- checklist --- */
-let CUR='all', EDIT=false, EDITP=false, OPEN=new Set();
+let CUR='all', EDIT=false, EDITP=false, OPEN=new Set(), REV=null;
+function revStart(id){const a=S.arch.find(x=>x.id===id);if(!a)return;
+ REV=id; a.p=a.p||[]; a.ins=a.ins||[]; a.g=a.g||[]; C=a}
+function revEnd(){REV=null;C=S.cur;go({n:'home'})}
+function revGo(id,t){revStart(id);go(t)}
 const RO=()=>S.role==='tech';
 function roleDlg(){dlg(`<b>Interface active</b>
  <div style="color:var(--mu);font-size:14px;margin:5px 0 15px">Le superviseur construit le planning. Le technicien le consulte et pointe ses interventions, sans pouvoir le modifier.</div>
@@ -1375,7 +1408,8 @@ function vEq(){
   ${RO()?'':`<button class="bs" onclick="rmG('${g.id}')" style="color:var(--an);border-color:var(--an)">Supprimer ce groupe</button>`}
   <div style="height:80px"></div>`;
  app.innerHTML=h;
- app.insertAdjacentHTML('beforeend',`<div class="bar"><button class="bg2" onclick="backMod('${g.mode||'ent'}')">Retour</button><button class="bp" style="width:auto" onclick="closeInt()">Clôturer l'intervention</button></div>`);
+ app.insertAdjacentHTML('beforeend',`<div class="bar"><button class="bg2" onclick="backMod('${g.mode||'ent'}')">Retour</button>${REV?`<button class="bp" style="width:auto" onclick="go({n:'arch',a:'${REV}'})">Enregistrer la correction</button>`
+   :`<button class="bp" style="width:auto" onclick="closeInt()">Clôturer l'intervention</button>`}</div>`);
  loadPh();
 }
 function selU(u){CUR=u;render()}
@@ -1392,8 +1426,9 @@ function cyc(k){
 }
 function allOk(){const g=C.g.find(x=>x.id===V.g);const us=CUR==='all'?g.u.map(x=>x.id):[CUR];
  linesOf(g).forEach(l=>{g.st[l.k]=g.st[l.k]||{};us.forEach(u=>g.st[l.k][u]='ok')});save();render();toast('Tout conforme')}
-function backMod(m){go(gsOf(m).length<=1?{n:'home'}:{n:'mod',mode:m})}
+function backMod(m){if(REV)return go({n:'arch',a:REV});go(gsOf(m).length<=1?{n:'home'}:{n:'mod',mode:m})}
 function closeInt(){
+ if(REV)return go({n:'arch',a:REV});
  const P=[]; C.g.forEach(g=>nok(g).forEach(x=>P.push(Object.assign({gn:gName(g)},x))));
  const vide=P.filter(x=>!x.s).length, an=P.filter(x=>x.s==='ano').length, na=P.filter(x=>x.s==='na').length;
  const row=x=>'<div style="padding:6px 0;border-bottom:1px solid var(--bd)">'
@@ -1536,7 +1571,8 @@ function vRep(){
  <div style="height:10px"></div>
  <button class="bs" onclick="cp(silo(),'Texte Silogisme copié')">Copier pour Silogisme (texte court)</button>
  <div style="height:18px"></div>
- <button class="bp" onclick="closeI()">Clôturer et archiver l'intervention</button>
+ ${REV?`<button class="bp" onclick="go({n:'arch',a:'${REV}'})">Revenir à l'intervention</button>`
+  :`<button class="bp" onclick="closeI()">Clôturer et archiver l'intervention</button>`}
  <div style="height:24px"></div>`;
 }
 function cp(t,m){navigator.clipboard?navigator.clipboard.writeText(t).then(()=>toast(m),()=>fb(t)):fb(t);
@@ -1702,7 +1738,26 @@ function vStore(){
  </div><div style="height:24px"></div>`}
 function vArch(){const a=S.arch.find(x=>x.id===V.a);if(!a)return go({n:'home'});
  document.getElementById('ttl').textContent='Intervention archivée';
- app.innerHTML=`<div class="tip">Archivée le ${esc(new Date(a.closed).toLocaleString('fr-FR',{dateStyle:'short',timeStyle:'short'}))}. Lecture seule, conservée sur l'appareil.</div>
+ const G=(a.g||[]), IN=(a.ins||[]), PA=(a.p||[]);
+ app.innerHTML=`<div class="tip">Reçue le ${esc(new Date(a.closed).toLocaleString('fr-FR',{dateStyle:'short',timeStyle:'short'}))}. Tu vois exactement ce que le technicien a rempli, photos comprises, et tu peux corriger.</div>
+ <div class="card"><h2>Travaux réalisés</h2>
+  ${G.map(g=>{const an=anoCount(g),vd=nok(g).filter(x=>!x.s).length;
+   return `<div class="eq" onclick="revGo('${a.id}',{n:'eq',g:'${g.id}'})">
+    <div class="ic">${g.u.length}×</div>
+    <div class="tt"><b>${esc(gName(g))}</b><span>${esc(T(g.t).fam)} · ${g.u.length} unité${g.u.length>1?'s':''}</span></div>
+    ${an?`<span class="pill p-an">${an} anomalie${an>1?'s':''}</span>`:(vd?`<span class="pill p-td">${vd} non renseigné${vd>1?'s':''}</span>`:'<span class="pill p-ok">Conforme</span>')}</div>`}).join('')}
+  ${IN.map(e=>`<div class="eq" onclick="revGo('${a.id}',{n:'inse',i:'${e.id}'})">
+    <div class="ic" style="background:#8a5a00">INS</div>
+    <div class="tt"><b>${esc(e.nom||'Équipement installé')}</b><span>${esc(e.note?e.note.slice(0,60):'Travaux non décrits')}</span></div>
+    <span class="pill p-td">${((e.ph&&e.ph.eq||[]).length+(e.ph&&e.ph.trav||[]).length)} photo</span></div>`).join('')}
+  ${PA.map(p=>`<div class="eq" onclick="revGo('${a.id}',{n:'pane',p:'${p.id}'})">
+    <div class="ic" style="background:var(--an)">!</div>
+    <div class="tt"><b>${esc(pLabel(p))}</b><span>${esc(pSub(p))}</span></div>
+    <span class="pill ${p.etat==='Résolu'?'p-ok':'p-td'}">${esc(p.etat||'')}</span></div>`).join('')}
+  ${(!G.length&&!IN.length&&!PA.length)?'<div class="pad" style="color:var(--mu);text-align:center">Aucun travail enregistré</div>':''}
+ </div>
+ <button class="bs" onclick="revGo('${a.id}',{n:'rep'})">Ouvrir le rapport modifiable</button>
+ <div style="height:14px"></div>
  <div class="rep">${esc(txt(a))}</div><div style="height:12px"></div>
  <button class="bp" onclick="cp(txt(S.arch.find(x=>x.id==='${a.id}')),'Rapport copié')">Copier le rapport</button><div style="height:10px"></div>
  <button class="bs" onclick="cp(silo(S.arch.find(x=>x.id==='${a.id}')),'Texte Silogisme copié')">Copier pour Silogisme</button><div style="height:10px"></div>
