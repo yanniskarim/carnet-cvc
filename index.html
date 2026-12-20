@@ -20,6 +20,8 @@ body{font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-seri
 .wrap{max-width:720px;margin:0 auto;min-height:100vh;background:var(--bg)}
 header{background:var(--bl);color:#fff;padding:10px 14px;position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:10px;box-shadow:0 2px 8px rgba(0,0,0,.15)}
 header h1{font-size:16px;margin:0;font-weight:600;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#rolep{font-size:11px;font-weight:700;padding:4px 9px;border-radius:99px;background:rgba(255,255,255,.2);white-space:nowrap;flex:none}
+input:disabled,select:disabled,textarea:disabled{background:#f0f2f5;color:#6b7684}
 .bk{background:rgba(255,255,255,.18);border:0;color:#fff;font-size:20px;width:36px;height:36px;border-radius:9px;flex:none}
 .sub{background:var(--bl2);color:#fff;font-size:12.5px;padding:5px 14px;position:sticky;top:56px;z-index:19;display:flex;justify-content:space-between;gap:8px}
 main{padding:12px}
@@ -56,6 +58,7 @@ button{font:inherit;cursor:pointer;border-radius:10px;border:0}
 .s-ok{background:var(--okbg);color:var(--ok);border-color:#bfe6cd}
 .s-an{background:var(--anbg);color:var(--an);border-color:#f3c3b8}
 .s-na{background:var(--nabg);color:var(--na);border-color:var(--bd)}
+.s-nu{background:#fff;color:#9aa5b4;border-color:#cfd6e0;border-style:dashed}
 .det{padding:0 13px 13px;display:none}
 .det.on{display:block}
 .mes{display:flex;gap:8px;align-items:center;padding:0 13px 12px}
@@ -109,7 +112,7 @@ button{font:inherit;cursor:pointer;border-radius:10px;border:0}
 </style>
 </head>
 <body><div class="wrap">
-<header><button class="bk hide" id="bk">←</button><h1 id="ttl">Carnet CVC</h1></header>
+<header><button class="bk" id="gear" title="Profil"><svg viewBox="0 0 24 24" width="21" height="21" fill="currentColor" style="display:block;margin:auto"><circle cx="12" cy="8" r="4"/><path d="M12 14c-4.4 0-8 2.6-8 5.2V21h16v-1.8c0-2.6-3.6-5.2-8-5.2z"/></svg></button><button class="bk hide" id="bk">←</button><h1 id="ttl">Carnet CVC</h1><span id="rolep"></span></header>
 <div class="sub" id="sub"><span id="sub1">Nouvelle intervention</span><span id="sub2"></span></div>
 <div class="off hide" id="offb">Hors connexion — tout est enregistré sur l'appareil</div>
 <main id="app"></main>
@@ -123,6 +126,8 @@ button{font:inherit;cursor:pointer;border-radius:10px;border:0}
  </div></div>
 <input type="file" id="pick" accept="image/*" capture="environment" class="hide">
 <input type="file" id="rest" accept="application/json,.json" class="hide">
+<input type="file" id="docpick" accept="application/pdf,image/*" class="hide">
+<div id="docview" class="hide"></div>
 <script>// Procédures d'entretien BEALEM — transcrites des fiches papier (19/12/2026)
 // m: mesure attendue {l:libellé, u:unité, h:repère}  |  o:true = prestation optionnelle
 const HYDRO = [
@@ -421,7 +426,131 @@ const TYPES = [
     {t:"Vérifier dureté de l'eau", r:"voir selon process", m:{l:"Dureté",u:"°TH",h:"< 15 °TH en général"}}
   ]},
   {n:"Généralités", l:[{t:"Signature registre sécurité"}]}
+]}
+,
+{id:"mes", nom:"Mise en service", fam:"Chantier", multi:true, s:[
+  {n:"Avant mise sous tension", l:[
+    {t:"Contrôle visuel de l'installation"},
+    {t:"Serrage des connexions électriques"},
+    {t:"Continuité de la terre", m:{l:"Résistance",u:"Ω",h:"proche de 0"}},
+    {t:"Calibre des protections amont", m:{l:"Calibre",u:"A"}},
+    {t:"Absence de corps étrangers"},
+    {t:"Fixations et supports"}
+  ]},
+  {n:"Circuit frigorifique", l:[
+    {t:"Tirage au vide", m:{l:"Vide atteint",u:"mbar",h:"< 500 µbar visé"}},
+    {t:"Épreuve d'étanchéité azote", m:{l:"Pression d'épreuve",u:"bar"}},
+    {t:"Charge de fluide frigorigène", m:{l:"Charge",u:"kg"}},
+    {t:"Type de fluide", m:{l:"Fluide",u:"",h:"R410A, R32…"}},
+    {t:"Contrôle de fuite au détecteur"},
+    {t:"Isolation des liaisons frigorifiques"}
+  ]},
+  {n:"Circuit hydraulique", l:[
+    {t:"Remplissage et purge"},
+    {t:"Pression statique", m:{l:"Pression",u:"bar",h:"1,5 à 2 bar"}},
+    {t:"Gonflage vase d'expansion", m:{l:"Gonflage",u:"bar",h:"1,2 bar"}},
+    {t:"Filtre tamis posé et propre"},
+    {t:"Concentration glycol", m:{l:"Glycol",u:"%"}, o:true},
+    {t:"Étanchéité des raccords"}
+  ]},
+  {n:"Aéraulique", l:[
+    {t:"Raccordement des gaines", o:true},
+    {t:"Manchettes souples posées", o:true},
+    {t:"Débit d'air", m:{l:"Débit",u:"m³/h"}, o:true},
+    {t:"Équilibrage des bouches", o:true}
+  ]},
+  {n:"Mise sous tension", l:[
+    {t:"Tension d'alimentation", m:{l:"Tension",u:"V",h:"230 ou 400"}},
+    {t:"Ordre des phases", o:true},
+    {t:"Intensité absorbée", m:{l:"Intensité",u:"A"}}
+  ]},
+  {n:"Paramétrage", l:[
+    {t:"Consignes de température", m:{l:"Consigne",u:"°C"}},
+    {t:"Programmation horaire"},
+    {t:"Régulation / raccordement GTC", o:true},
+    {t:"Adressage des unités", o:true}
+  ]},
+  {n:"Essais de fonctionnement", l:[
+    {t:"Démarrage sans défaut"},
+    {t:"Température de soufflage", m:{l:"Soufflage",u:"°C"}},
+    {t:"Température de reprise", m:{l:"Reprise",u:"°C"}},
+    {t:"Pression haute", m:{l:"HP",u:"bar"}},
+    {t:"Pression basse", m:{l:"BP",u:"bar"}},
+    {t:"Surchauffe", m:{l:"Surchauffe",u:"K"}},
+    {t:"Sous-refroidissement", m:{l:"Sous-refroid.",u:"K"}},
+    {t:"Essai des sécurités"},
+    {t:"Essai en mode froid"},
+    {t:"Essai en mode chaud", o:true}
+  ]},
+  {n:"Réglementaire et réception", l:[
+    {t:"Étiquette F-Gas posée", r:"mois + année N+1"},
+    {t:"Fiche d'intervention fluides frigorigènes"},
+    {t:"Remplissage du livret / registre"},
+    {t:"Notice remise au client"},
+    {t:"Formation de l'utilisateur"},
+    {t:"PV de mise en service signé"},
+    {t:"Signature registre sécurité"}
+  ]}
 ]},
+{id:"inst", nom:"Installation d'équipement", fam:"Chantier", multi:true, s:[
+  {n:"Réception du matériel", l:[
+    {t:"Conformité au bon de livraison"},
+    {t:"Contrôle visuel après transport"},
+    {t:"Références et n° de série relevés", m:{l:"N° de série",u:""}},
+    {t:"Emplacement validé avec le client"}
+  ]},
+  {n:"Pose et supports", l:[
+    {t:"Socle ou supports conformes"},
+    {t:"Fixations serrées"},
+    {t:"Mise à niveau"},
+    {t:"Plots anti-vibratiles", o:true},
+    {t:"Accessibilité pour la maintenance"},
+    {t:"Distances réglementaires respectées"}
+  ]},
+  {n:"Raccordement frigorifique", l:[
+    {t:"Liaisons cuivre posées", o:true},
+    {t:"Brasure sous azote", o:true},
+    {t:"Longueur de liaison", m:{l:"Longueur",u:"m"}, o:true},
+    {t:"Isolation des liaisons", o:true},
+    {t:"Cintrage sans écrasement", o:true},
+    {t:"Raccords serrés au couple", o:true}
+  ]},
+  {n:"Raccordement hydraulique", l:[
+    {t:"Vannes d'isolement posées", o:true},
+    {t:"Filtre tamis posé", o:true},
+    {t:"Purgeurs posés", o:true},
+    {t:"Vase d'expansion raccordé", o:true},
+    {t:"Calorifuge posé", o:true},
+    {t:"Points de mesure accessibles", o:true}
+  ]},
+  {n:"Raccordement aéraulique", l:[
+    {t:"Gaines raccordées", o:true},
+    {t:"Manchettes souples posées", o:true},
+    {t:"Étanchéité des jonctions", o:true},
+    {t:"Grilles et diffuseurs posés", o:true}
+  ]},
+  {n:"Raccordement électrique", l:[
+    {t:"Section des câbles", m:{l:"Section",u:"mm²"}},
+    {t:"Protection amont", m:{l:"Calibre",u:"A"}},
+    {t:"Mise à la terre raccordée"},
+    {t:"Liaison de commande / GTC", o:true},
+    {t:"Repérage des câbles"}
+  ]},
+  {n:"Évacuation des condensats", l:[
+    {t:"Pente respectée"},
+    {t:"Siphon posé"},
+    {t:"Raccordement à l'évacuation"},
+    {t:"Essai d'écoulement"}
+  ]},
+  {n:"Finitions", l:[
+    {t:"Nettoyage du chantier"},
+    {t:"Repérage et étiquetage"},
+    {t:"Photos du dossier"},
+    {t:"Évacuation des emballages"},
+    {t:"Signature registre sécurité"}
+  ]}
+]}
+,
 {id:"autre", nom:"Autre équipement", fam:"Autre", multi:true, libre:true, s:[
   {n:"Prestations", l:[
     {t:"Contrôle état général"},
@@ -464,12 +593,12 @@ const FICHES=[
 <script>
 /* ---------- stockage ---------- */
 const LS='carnetcvc_v1';
-function newInt(){return {i:{date:new Date().toISOString().slice(0,10)},g:[],concl:''}}
+function newInt(){return {i:{date:new Date().toISOString().slice(0,10)},g:[],p:[],ins:[],concl:''}}
 let RAW=JSON.parse(localStorage.getItem(LS)||'null'), S;
 if(!RAW)S={v:2,cur:newInt(),arch:[]};
 else if(RAW.v===2)S=RAW;
 else S={v:2,cur:{i:RAW.i||{},g:RAW.g||[],concl:RAW.concl||''},arch:[]};
-let C=S.cur; if(!C.p)C.p=[]; if(!S.plan)S.plan=[];
+let C=S.cur; if(!C.p)C.p=[]; if(!S.plan)S.plan=[]; if(!C.ins)C.ins=[]; if(!S.role)S.role='sup';
 const save=()=>{try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){toast('Mémoire pleine : exporte le rapport')}};
 let DB=null;
 const idb=()=>new Promise(r=>{if(DB)return r(DB);const q=indexedDB.open('carnetcvc',1);
@@ -498,13 +627,106 @@ function toastU(m,undo,expire){const t=$('#toast');t.style.pointerEvents='auto';
  toastT=setTimeout(()=>{t.classList.remove('on');t.style.pointerEvents='none';expire&&expire()},7000)}
 const uid=()=>Math.random().toString(36).slice(2,9);
 function lines(ty){const o=[];ty.s.forEach((s,si)=>s.l.forEach((l,li)=>o.push({k:si+'.'+li,s:s.n,si,...l})));return o}
-function stOf(g,k,u){return (g.st[k]&&g.st[k][u])||'ok'}
-function anoCount(g,u){const ty=T(g.t);let n=0;lines(ty).forEach(l=>{const us=u?[u]:g.u.map(x=>x.id);us.forEach(x=>{if(stOf(g,l.k,x)==='ano')n++})});return n}
+
+/* ---------- mise en service : checklist par type d'équipement ---------- */
+const MB={
+ avant:{n:"Avant mise sous tension",l:[
+  {t:"Contrôle visuel de l'installation"},{t:"Serrage des connexions électriques"},
+  {t:"Continuité de la terre",m:{l:"Résistance",u:"Ω",h:"proche de 0"}},
+  {t:"Calibre de la protection amont",m:{l:"Calibre",u:"A"}},
+  {t:"Absence de corps étrangers"},{t:"Fixations et supports"}]},
+ frigo:{n:"Circuit frigorifique",l:[
+  {t:"Tirage au vide",m:{l:"Vide atteint",u:"mbar"}},
+  {t:"Épreuve d'étanchéité azote",m:{l:"Pression d'épreuve",u:"bar"}},
+  {t:"Type de fluide",m:{l:"Fluide",u:"",h:"R410A, R32…"}},
+  {t:"Charge de fluide",m:{l:"Charge",u:"kg"}},
+  {t:"Contrôle de fuite au détecteur"},{t:"Isolation des liaisons"}]},
+ hydro:{n:"Circuit hydraulique",l:[
+  {t:"Rinçage du réseau"},{t:"Remplissage et purge"},
+  {t:"Pression statique",m:{l:"Pression",u:"bar",h:"1,5 à 2 bar"}},
+  {t:"Gonflage vase d'expansion",m:{l:"Gonflage",u:"bar",h:"1,2 bar"}},
+  {t:"Filtre tamis posé et propre"},
+  {t:"Concentration glycol",m:{l:"Glycol",u:"%"},o:true},
+  {t:"Étanchéité des raccords"}]},
+ aerau:{n:"Aéraulique",l:[
+  {t:"Raccordement des gaines"},{t:"Manchettes souples posées"},
+  {t:"Sens de rotation du ventilateur"},
+  {t:"Débit d'air",m:{l:"Débit",u:"m³/h"}},
+  {t:"Pression disponible",m:{l:"Pression",u:"Pa"},o:true},
+  {t:"Équilibrage des bouches",o:true},{t:"Filtres neufs posés"}]},
+ combu:{n:"Combustion et gaz",l:[
+  {t:"Épreuve d'étanchéité gaz"},
+  {t:"Pression d'alimentation gaz",m:{l:"Pression réseau",u:"mbar",h:"20 mbar en G20"}},
+  {t:"Pression à la rampe",m:{l:"Rampe",u:"mbar"}},
+  {t:"Conduit de fumée / ventouse contrôlé"},
+  {t:"Analyse de combustion",r:"ticket joint",m:{l:"CO2 / rendement",u:""}},
+  {t:"Contrôle CO ambiant",m:{l:"CO ambiant",u:"ppm",h:"0 ppm"}},
+  {t:"Sonde d'ionisation",m:{l:"Courant",u:"µA"}}]},
+ ecs:{n:"Production d'eau chaude",l:[
+  {t:"Groupe de sécurité posé et testé"},
+  {t:"Anode magnésium contrôlée"},
+  {t:"Température ECS",m:{l:"Eau chaude",u:"°C"}},
+  {t:"Mitigeur réglé",m:{l:"Eau mitigée",u:"°C"},o:true},
+  {t:"Bouclage ECS en fonctionnement",m:{l:"Bouclage",u:"°C"},o:true},
+  {t:"Dureté de l'eau",m:{l:"Dureté",u:"°TH"},o:true}]},
+ tension:{n:"Mise sous tension",l:[
+  {t:"Tension d'alimentation",m:{l:"Tension",u:"V",h:"230 ou 400"}},
+  {t:"Ordre des phases",o:true},
+  {t:"Intensité absorbée",m:{l:"Intensité",u:"A"}},
+  {t:"Essai du différentiel"}]},
+ param:{n:"Paramétrage et régulation",l:[
+  {t:"Consigne de température",m:{l:"Consigne",u:"°C"}},
+  {t:"Programmation horaire"},
+  {t:"Raccordement et essai GTC / GTB",o:true},
+  {t:"Adressage des unités",o:true},
+  {t:"Paramètres constructeur relevés"}]},
+ essais:{n:"Essais de fonctionnement",l:[
+  {t:"Démarrage sans défaut"},
+  {t:"Température de soufflage",m:{l:"Soufflage",u:"°C"}},
+  {t:"Température de reprise",m:{l:"Reprise",u:"°C"},o:true},
+  {t:"Pression haute",m:{l:"HP",u:"bar"},o:true},
+  {t:"Pression basse",m:{l:"BP",u:"bar"},o:true},
+  {t:"Surchauffe",m:{l:"Surchauffe",u:"K"},o:true},
+  {t:"Sous-refroidissement",m:{l:"Sous-refroid.",u:"K"},o:true},
+  {t:"Écoulement des condensats",o:true},
+  {t:"Essai des sécurités"},
+  {t:"Essai en charge, cycle complet"},
+  {t:"Relevé du niveau sonore",o:true}]},
+ recep:{n:"Documents et réception",l:[
+  {t:"Étiquette F-Gas posée",r:"mois + année N+1",o:true},
+  {t:"Fiche d'intervention fluides frigorigènes",o:true},
+  {t:"CERFA renseigné et joint",r:"à joindre dans Documents"},
+  {t:"Remplissage du livret / registre"},
+  {t:"Notice remise au client"},
+  {t:"Formation de l'utilisateur"},
+  {t:"PV de mise en service signé"},
+  {t:"Signature registre sécurité"}]}
+};
+const MFAM={
+ clim_ui:['frigo','aerau'], clim_ue:['frigo'], ut_eau:['hydro','aerau'],
+ rooftop:['frigo','aerau'], cta:['aerau','hydro'], vmc:['aerau'], adiab:['hydro','aerau'],
+ pac_air_eau:['frigo','hydro'], pac_eau_eau:['frigo','hydro'],
+ chauf_gaz:['combu','hydro'], chauf_bois:['combu','hydro'], surv_chauf:['hydro'],
+ aerotherme:['combu','aerau'], radiant:['combu'],
+ ballon_ecs:['hydro','ecs'], ballon_solaire:['hydro','ecs'], adoucisseur:['hydro','ecs'],
+ autre:[]
+};
+function mesFor(tid){
+ const f=MFAM[tid]||[];
+ return [MB.avant, ...f.map(k=>MB[k]), MB.tension, MB.param, MB.essais, MB.recep];
+}
+function secOf(g){return g.mode==='mes'?mesFor(g.t):T(g.t).s}
+function linesOf(g){const o=[];secOf(g).forEach((s,si)=>s.l.forEach((l,li)=>o.push({k:si+'.'+li,s:s.n,si,...l})));return o}
+function gName(g){const n=g.nom||T(g.t).nom;return g.mode==='mes'?'Mise en service — '+n:n}
+
+function stOf(g,k,u){const v=g.st[k]&&g.st[k][u];return v===undefined?'':v}
+function anoCount(g,u){let n=0;linesOf(g).forEach(l=>{const us=u?[u]:g.u.map(x=>x.id);us.forEach(x=>{if(stOf(g,l.k,x)==='ano')n++})});return n}
 function gDone(g){return g.done===true}
-function nok(g){const ty=T(g.t),out=[];
- lines(ty).forEach(l=>g.u.forEach(u=>{const st=stOf(g,l.k,u.id);if(st==='ok')return;
+const SORD={ano:0,na:1,'':2};
+function nok(g){const out=[];
+ linesOf(g).forEach(l=>g.u.forEach(u=>{const st=stOf(g,l.k,u.id);if(st==='ok')return;
   out.push({ui:u.id,un:u.n,t:l.t,s:st,n:(g.no[l.k+'|'+u.id]||g.no[l.k+'|all']||'').trim()})}));
- return out.sort((a,b)=>(a.s==='ano'?0:1)-(b.s==='ano'?0:1))}
+ return out.sort((a,b)=>SORD[a.s]-SORD[b.s])}
 
 /* ---------- dictée ---------- */
 let REC=null;
@@ -554,79 +776,221 @@ const taLive=tid=>`<div class="interim" id="iv_${tid}"></div>`;
 
 
 /* ---------- planning ---------- */
-const TYPM=['Maintenance','Visite N°1','Visite N°2','Dépannage','Mise en service','Autre'];
+const TYPM=['Maintenance','Visite N°1','Visite N°2','Dépannage','Mise en service','Installation','Autre'];
+const MISSION={'Mise en service':'mes','Installation':'inst'};
 const STATM=['À faire','En cours','Terminée'];
 const isoL=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const parseD=s=>{const a=(s||'').split('-').map(Number);return new Date(a[0],(a[1]||1)-1,a[2]||1)};
 let PD=isoL(new Date()), PV='j';
 function shiftP(n){const d=parseD(PD);
- if(PV==='j')d.setDate(d.getDate()+n); else if(PV==='s')d.setDate(d.getDate()+7*n); else d.setMonth(d.getMonth()+n);
+ if(PV==='j')d.setDate(d.getDate()+n); else if(PV==='s')d.setDate(d.getDate()+7*n);
+ else if(PV==='a')d.setFullYear(d.getFullYear()+n); else d.setMonth(d.getMonth()+n);
  PD=isoL(d);render()}
 function rangeP(){const d=parseD(PD);
  if(PV==='j')return[isoL(d),isoL(d)];
  if(PV==='s'){const w=new Date(d),dw=(w.getDay()+6)%7;w.setDate(w.getDate()-dw);const e=new Date(w);e.setDate(e.getDate()+6);return[isoL(w),isoL(e)]}
+ if(PV==='a')return[isoL(new Date(d.getFullYear(),0,1)),isoL(new Date(d.getFullYear(),11,31))];
  return[isoL(new Date(d.getFullYear(),d.getMonth(),1)),isoL(new Date(d.getFullYear(),d.getMonth()+1,0))]}
 function labelP(){const d=parseD(PD),[a,b]=rangeP();
  if(PV==='j'){const t=isoL(new Date());return (a===t?"Aujourd'hui — ":'')+d.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'})}
  if(PV==='s')return 'Semaine du '+parseD(a).toLocaleDateString('fr-FR',{day:'numeric',month:'short'})+' au '+parseD(b).toLocaleDateString('fr-FR',{day:'numeric',month:'short'});
+ if(PV==='a')return 'Année '+d.getFullYear();
  return d.toLocaleDateString('fr-FR',{month:'long',year:'numeric'})}
 function listP(){const[a,b]=rangeP();
- return S.plan.filter(e=>e.d>=a&&e.d<=b).sort((x,y)=>(x.d+x.h).localeCompare(y.d+y.h))}
+ return S.plan.filter(e=>e.d>=a&&e.d<=b&&!e.closed&&(!RO()||e.val)).sort((x,y)=>(x.d+x.h).localeCompare(y.d+y.h))}
 function durP(e){if(!e.t0)return'';const f=e.t1?new Date(e.t1):new Date();
  const m=Math.max(0,Math.round((f-new Date(e.t0))/60000));return (m/60>=1?Math.floor(m/60)+'h'+String(m%60).padStart(2,'0'):m+' min')}
-function newPl(){const e={id:uid(),d:PD,h:'08:00',dur:'',soc:'',adr:'',ville:'',typ:'Maintenance',st:'À faire',
- pl:{marque:'',modele:'',serie:''},ph:{},note:'',t0:null,t1:null,arch:null};
+function newPl(){if(RO())return info("Seul le superviseur peut ajouter une intervention au planning.");
+ const e={id:uid(),d:PD,h:'08:00',dur:'',soc:'',adr:'',ville:'',typ:'Maintenance',st:'À faire',
+ aff:'',tech:'',bat:'',loc2:'',tel:'',mail:'',ref:'',reftel:'',pl:{marque:'',modele:'',serie:''},ph:{},note:'',t0:null,t1:null,arch:null,prep:[],instr:'',val:false,sent:false};
  S.plan.push(e);save();go({n:'plane',e:e.id})}
 function setPl(id,k,v){const e=S.plan.find(x=>x.id===id);if(!e)return;
+ if(RO()&&['soc','adr','ville','d','h','dur','typ','aff','tech','bat','loc2','tel','mail','ref','reftel'].indexOf(k)>=0)return;
  if(k.indexOf('pl.')===0)e.pl[k.slice(3)]=v;else e[k]=v;save()}
-function rmPl(id){const ix=S.plan.findIndex(x=>x.id===id);if(ix<0)return;const e=S.plan[ix];
+function rmPl(id){if(RO())return info("Seul le superviseur peut retirer une intervention du planning.");
+ const ix=S.plan.findIndex(x=>x.id===id);if(ix<0)return;const e=S.plan[ix];
  S.plan.splice(ix,1);save();render();
  toastU((e.soc||'Intervention')+' retirée du planning',()=>{S.plan.splice(ix,0,e);save();render()},
   async()=>{for(const k in (e.ph||{}))for(const q of e.ph[k])await phDel(q)})}
 function startPl(id){const e=S.plan.find(x=>x.id===id);if(!e)return;
+ if(RO()&&!e.val)return info("Cette intervention n'a pas encore été validée par le superviseur.");
  const go2=()=>{e.t0=new Date().toISOString();e.st='En cours';
   C.i.client=e.soc||C.i.client; C.i.adr=[e.adr,e.ville].filter(Boolean).join(', ')||C.i.adr;
-  C.i.date=e.d; C.i.visite=e.typ; C.i.plan=e.id; save(); go({n:'home'}); toast('Intervention démarrée')};
- if(C.g.length||C.p.length)ask("Une intervention est déjà en cours. L'archiver et démarrer celle-ci ?",()=>{archive();C=S.cur=newInt();C.p=[];go2()});
+  C.i.date=e.d; C.i.visite=natLabel(e); C.i.plan=e.id;
+  C.i.affaire=e.aff||C.i.affaire; C.i.batiment=e.bat||C.i.batiment;
+  C.i.local=e.loc2||C.i.local; C.i.technicien=e.tech||C.i.technicien;
+  if(!e.sent){(e.prep||[]).forEach(p=>{
+    if(p.mode==='ent'||p.mode==='mes'){const pfx=PFXM[p.t]||'EQ',u=[];
+     for(let k=1;k<=(p.n||1);k++)u.push({id:uid(),n:pfx+' '+k,loc:'',acces:'',serie:''});
+     C.g.push({id:uid(),t:p.t,mode:p.mode,nom:T(p.t).nom,u,st:{},no:{},me:{},ph:{},docs:[],done:false})}
+    else if(p.mode==='ins')C.ins.push({id:uid(),nom:p.nom||'',note:'',ph:{}});
+    else if(p.mode==='pan')C.p.push({id:uid(),t:'autre',nom:p.nom||'',modele:'',serie:'',loc:'',code:p.code||'',
+     sympt:p.nom?'Signalé : '+p.nom:'',diag:'',action:'',etat:'Non résolu',ph:{}})});
+   e.sent=true}
+  const mt=MISSION[e.typ]; save();
+  if((e.prep||[]).length)openWork(); else go({n:'home'});
+  toast('Intervention démarrée')};
+ if(C.g.length||C.p.length)ask("Une intervention est déjà en cours. L'archiver et démarrer celle-ci ?",()=>{archive();C=S.cur=newInt();C.p=[];C.ins=[];go2()});
  else go2()}
 function stopPl(id){const e=S.plan.find(x=>x.id===id);if(!e)return;
  e.t1=new Date().toISOString();e.st='Terminée';save();render();toast('Temps passé : '+durP(e))}
+
+/* ---------- préparation de l'intervention par le superviseur ---------- */
+const PFXM={clim_ui:'UI',clim_ue:'UE',ut_eau:'UT',rooftop:'RT',cta:'CTA',vmc:'EXT',aerotherme:'AERO',radiant:'RAD',ballon_ecs:'BAL',ballon_solaire:'BAL',adoucisseur:'ADO',adiab:'ADIA',pac_air_eau:'PAC',pac_eau_eau:'PAC',chauf_gaz:'CH',chauf_bois:'CH',surv_chauf:'CH'};
+const PMODE={ent:{n:'Entretien',c:'var(--bl)',s:'ENT'},mes:{n:'Mise en service',c:'#1a8a4a',s:'MES'},
+ ins:{n:'Installation',c:'#8a5a00',s:'INS'},pan:{n:'Dépannage',c:'var(--an)',s:'PAN'}};
+let PPM='ent';
+function natLabel(e){const p=e.prep||[];if(!p.length)return 'Intervention';
+ const m=[...new Set(p.map(x=>x.mode))];return m.length===1?PMODE[m[0]].n:'Intervention mixte'}
+function eqLabel(e){return (e.prep||[]).map(x=>(x.mode==='ent'||x.mode==='mes')?T(x.t).nom+(x.n>1?' × '+x.n:''):(x.nom||'')).filter(Boolean)}
+function addPrep(eid){
+ const e=S.plan.find(x=>x.id===eid); if(!e)return; e.prep=e.prep||[];
+ if(PPM==='ent'||PPM==='mes'){
+  const t=document.getElementById('pp_t').value, n=Math.max(1,Math.min(60,+document.getElementById('pp_n').value||1));
+  e.prep.push({id:uid(),mode:PPM,t,n});
+ } else {
+  const nom=(document.getElementById('pp_nom').value||'').trim();
+  if(!nom)return info(PPM==='ins'?"Indique le nom de l'équipement à installer.":"Indique l'équipement ou le symptôme signalé.");
+  e.prep.push({id:uid(),mode:PPM,nom,code:(document.getElementById('pp_code')||{}).value||''});
+ }
+ save();render();toast('Ajouté à l\'intervention')}
+function delPrep(eid,pid){const e=S.plan.find(x=>x.id===eid);if(!e)return;
+ e.prep=(e.prep||[]).filter(p=>p.id!==pid);save();render()}
+function valPl(eid){const e=S.plan.find(x=>x.id===eid);if(!e)return;
+ if(!e.soc)return info("Renseigne au moins la société avant de valider.");
+ if(!(e.prep||[]).length)return info("Ajoute au moins un travail à réaliser avant de valider.");
+ e.val=true;save();render();toast('Intervention validée et envoyée au technicien')}
+function unvalPl(eid){const e=S.plan.find(x=>x.id===eid);if(!e)return;
+ ask("Retirer la validation ? Le technicien ne verra plus cette intervention.",()=>{e.val=false;save();render()})}
+function prepCard(e){
+ if(RO())return (e.prep||[]).length?`<div class="card"><h2>Travaux demandés — ${(e.prep||[]).length}</h2>
+  ${e.prep.map(p=>`<div class="eq"><div class="ic" style="background:${PMODE[p.mode].c};font-size:11px">${PMODE[p.mode].s}</div>
+   <div class="tt"><b>${esc(p.mode==='ent'||p.mode==='mes'?T(p.t).nom:(p.nom||'—'))}</b><span>${esc(PMODE[p.mode].n)}${p.n>1?' · '+p.n+' unités':''}</span></div></div>`).join('')}
+  </div>`:'';
+ const sel=TYPES.filter(t=>t.fam!=='Chantier'), fams=[...new Set(sel.map(t=>t.fam))];
+ return `<div class="card"><h2>Travaux à réaliser — ${(e.prep||[]).length}</h2>
+  ${(e.prep||[]).map(p=>`<div class="eq">
+   <div class="ic" style="background:${PMODE[p.mode].c};font-size:11px">${PMODE[p.mode].s}</div>
+   <div class="tt"><b>${esc(p.mode==='ent'||p.mode==='mes'?T(p.t).nom:(p.nom||'—'))}</b><span>${esc(PMODE[p.mode].n)}${p.n>1?' · '+p.n+' unités':''}</span></div>
+   <button onclick="delPrep('${e.id}','${p.id}')" style="background:var(--an);color:#fff;width:38px;height:38px;border-radius:9px;font-weight:700;flex:none">✕</button></div>`).join('')
+   ||'<div class="pad" style="color:var(--mu);text-align:center">Aucun travail défini</div>'}
+  <div class="pad" style="border-top:1px solid var(--bd)">
+   <label>Nature</label>
+   <select id="pp_mode" onchange="PPM=this.value;render()">${Object.keys(PMODE).map(k=>`<option value="${k}"${PPM===k?' selected':''}>${esc(PMODE[k].n)}</option>`).join('')}</select>
+   ${(PPM==='ent'||PPM==='mes')?`
+    <label>Équipement</label>
+    <select id="pp_t">${fams.map(f=>`<optgroup label="${esc(f)}">${sel.filter(t=>t.fam===f).map(t=>`<option value="${t.id}">${esc(t.nom)}</option>`).join('')}</optgroup>`).join('')}</select>
+    <label>Nombre d'unités</label><input id="pp_n" type="number" min="1" max="60" value="1">`
+   :PPM==='ins'?`<label>Équipement à installer</label><input id="pp_nom" placeholder="ex : Rooftop Lennox toiture nord">`
+   :`<label>Équipement concerné</label><input id="pp_nom" placeholder="ex : Aérotherme atelier nord">
+     <label>Code défaut signalé</label><input id="pp_code" placeholder="ex : A3 — facultatif">`}
+   <div style="height:11px"></div>
+   <button class="bs" onclick="addPrep('${e.id}')">+ Ajouter à l'intervention</button>
+  </div></div>
+  <div class="card"><h2>Instructions au technicien</h2><div class="pad" style="padding-top:4px">
+   <div class="tarow"><textarea id="ta_pi" onchange="setPl('${e.id}','instr',this.value)" placeholder="Consignes, contact sur place, pièces à emporter, accès">${esc(e.instr||'')}</textarea>${taMic('ta_pi')}</div>
+   ${taLive('ta_pi')}<div style="height:10px"></div>
+  </div></div>
+  ${e.val?`<div class="card"><div class="pad" style="text-align:center">
+    <div style="color:var(--ok);font-weight:700;margin-bottom:10px">Intervention validée — visible par le technicien</div>
+    <button class="bs" style="color:var(--an);border-color:var(--an)" onclick="unvalPl('${e.id}')">Retirer la validation</button></div></div>`
+   :`<button class="bp" onclick="valPl('${e.id}')">Valider et envoyer au technicien</button><div style="height:14px"></div>`}`;
+}
+
 function vPlan(){
  document.getElementById('ttl').textContent='Planning';
  const L=listP(), tot=L.reduce((a,e)=>{if(!e.t0||!e.t1)return a;return a+(new Date(e.t1)-new Date(e.t0))/60000},0);
  let h=`<div class="units">
-  ${[['j','Jour'],['s','Semaine'],['m','Mois']].map(([k,n])=>`<button class="ut ${PV===k?'on':''}" onclick="PV='${k}';render()">${n}</button>`).join('')}
+  ${[['j','Jour'],['s','Semaine'],['m','Mois'],['a','Année']].map(([k,n])=>`<button class="ut ${PV===k?'on':''}" onclick="PV='${k}';render()">${n}</button>`).join('')}
  </div>
  <div class="ctr"><button class="bg2" style="width:44px" onclick="shiftP(-1)">‹</button>
   <b style="flex:1;text-align:center;font-size:14px">${esc(labelP())}</b>
-  <button class="bg2" style="width:44px" onclick="shiftP(1)">›</button></div>`;
- if(PV!=='j')h+=`<div style="background:#eaf2fd;color:#17457f;padding:9px 13px;font-size:13.5px;font-weight:600">${L.length} intervention${L.length>1?'s':''}${tot?' · '+Math.floor(tot/60)+'h'+String(Math.round(tot%60)).padStart(2,'0')+' pointées':''}</div>`;
+  <button class="bg2" style="width:44px" onclick="shiftP(1)">›</button></div>
+ <div style="background:#fff;border-bottom:1px solid var(--bd);padding:0 13px 11px;display:flex;gap:8px;align-items:center">
+  <input type="date" value="${esc(PD)}" onchange="if(this.value){PD=this.value;render()}" style="flex:1">
+  <button class="bg2" style="white-space:nowrap" onclick="PD=isoL(new Date());render()">Aujourd'hui</button></div>`;
+ if(PV==='s'||PV==='m')h+=`<div style="background:#eaf2fd;color:#17457f;padding:9px 13px;font-size:13.5px;font-weight:600">${L.length} intervention${L.length>1?'s':''}${tot?' · '+Math.floor(tot/60)+'h'+String(Math.round(tot%60)).padStart(2,'0')+' pointées':''}</div>`;
+ if(PV==='a'){const y=parseD(PD).getFullYear();
+  h+='<div class="card" style="padding:0">';
+  for(let mo=0;mo<12;mo++){
+   const a=isoL(new Date(y,mo,1)), b=isoL(new Date(y,mo+1,0));
+   const E=S.plan.filter(e=>e.d>=a&&e.d<=b&&!e.closed&&(!RO()||e.val));
+   const mn=E.reduce((x,e)=>x+(e.t0&&e.t1?(new Date(e.t1)-new Date(e.t0))/60000:0),0);
+   h+=`<div class="eq" onclick="PV='m';PD='${a}';render()">
+    <div class="ic" style="background:${E.length?'var(--bl)':'#c7cfda'};font-size:12px">${E.length}</div>
+    <div class="tt"><b style="text-transform:capitalize">${esc(new Date(y,mo,1).toLocaleDateString('fr-FR',{month:'long'}))}</b>
+     <span>${E.length?E.length+' intervention'+(E.length>1?'s':''):'rien de planifié'}${mn?' · '+Math.floor(mn/60)+'h'+String(Math.round(mn%60)).padStart(2,'0'):''}</span></div>
+    <span class="pill p-td">›</span></div>`}
+  h+='</div>';
+  h+=RO()?'<div style="height:20px"></div>':`<button class="bp" onclick="newPl()">+ Créer une intervention</button><div style="height:24px"></div>`;
+  app.innerHTML=h;return}
  let cur='';
  h+='<div class="card" style="padding:0">';
  if(!L.length)h+='<div class="pad" style="color:var(--mu);text-align:center">Aucune intervention sur cette période</div>';
  L.forEach(e=>{
   if(PV!=='j'&&e.d!==cur){cur=e.d;h+=`<div class="sec">${esc(parseD(e.d).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'}))}</div>`}
-  const pil=e.st==='Terminée'?'p-ok':(e.st==='En cours'?'p-an':'p-td');
-  h+=`<div class="eq" onclick="go({n:'plane',e:'${e.id}'})">
-   <div class="ic" style="background:${e.st==='Terminée'?'#1a8a4a':'var(--bl)'};font-size:12px">${esc(e.h||'--')}</div>
-   <div class="tt"><b>${esc(e.soc||'Société ?')}</b><span>${esc([e.ville,e.typ,e.dur?e.dur+' h prévues':''].filter(Boolean).join(' · '))}</span></div>
-   <span class="pill ${pil}">${esc(durP(e)||e.st)}</span></div>`});
+  h+=planRow(e)});
  h+='</div>';
- h+=`<button class="bp" onclick="newPl()">+ Ajouter au planning</button><div style="height:24px"></div>`;
+ h+=RO()
+  ?`<div class="tip" style="margin-top:12px">Planning défini par le superviseur. Tu peux l'ouvrir, pointer tes heures et relever les plaques, mais pas le modifier.</div><div style="height:12px"></div>`
+  :`<button class="bp" onclick="newPl()">+ Créer une intervention</button><div style="height:24px"></div>`;
  app.innerHTML=h}
 function vPlanE(){
  const e=S.plan.find(x=>x.id===V.e); if(!e)return go({n:'plan'});
  document.getElementById('ttl').textContent=e.soc||'Intervention planifiée';
- app.innerHTML=`<div class="card"><div class="pad">
-  <label>Société</label><input value="${esc(e.soc)}" onchange="setPl('${e.id}','soc',this.value)" placeholder="ex : Domo Fluides">
-  <label>Adresse</label><input value="${esc(e.adr)}" onchange="setPl('${e.id}','adr',this.value)" placeholder="rue, n°">
-  <label>Commune</label><input value="${esc(e.ville)}" onchange="setPl('${e.id}','ville',this.value)" placeholder="ex : Montrond-les-Bains">
+ if(RO()){app.innerHTML=`
+  <div class="card" style="overflow:hidden">
+   <div style="background:var(--bl);color:#fff;display:flex;align-items:center;gap:12px;padding:12px 14px">
+    <div style="font-size:19px;font-weight:800">${esc(e.h||'--:--')}</div>
+    <div style="flex:1;font-size:15px;font-weight:700;font-style:italic">${esc(natLabel(e))}</div></div>
+   <div style="display:flex">
+    <div style="width:86px;background:#e8eff9;color:var(--bl);padding:13px 10px;text-align:center;flex:none">
+     <div style="font-size:11.5px;font-weight:700;text-transform:uppercase">Durée</div>
+     <div style="font-size:21px;font-weight:800">${esc(e.dur||'—')}</div>
+     <div style="font-size:11px">heures</div></div>
+    <div style="flex:1;padding:13px 14px;min-width:0">
+     <div style="font-size:19px;font-weight:800">${esc(e.soc||'Société ?')}</div>
+     <div style="color:var(--mu);font-size:14px;margin-top:3px">${esc([e.adr,e.ville].filter(Boolean).join(', ')||'Adresse non renseignée')}</div>
+     ${e.reftel||e.tel?`<div style="margin-top:9px"><a href="tel:${esc((e.reftel||e.tel).replace(/\s/g,''))}" style="color:var(--bl);font-weight:700;font-size:14px">${esc(e.ref?e.ref+' · ':'')}${esc(e.reftel||e.tel)}</a></div>`:''}
+     ${eqLabel(e).length?`<div style="margin-top:10px">${eqLabel(e).map(x=>`<div style="font-size:14.5px;font-weight:600">• ${esc(x)}</div>`).join('')}</div>`:''}
+     ${(e.pl.marque||e.pl.modele||e.pl.serie)?`<div style="margin-top:7px;color:var(--mu);font-size:13.5px">${esc([e.pl.marque,e.pl.modele,e.pl.serie?'n° '+e.pl.serie:''].filter(Boolean).join(' · '))}</div>`:''}
+     <div style="margin-top:10px"><span style="background:#f0a500;color:#fff;font-weight:800;font-style:italic;padding:6px 16px;border-radius:99px;font-size:13.5px">${esc(natLabel(e))}</span></div>
+    </div></div>
+  </div>
+  ${e.instr?`<div class="card"><h2>Instructions du superviseur</h2><div class="pad" style="white-space:pre-wrap">${esc(e.instr)}</div></div>`:''}
+  <div class="card"><h2>Pointage</h2><div class="pad" style="padding-top:6px">
+   ${e.t0?`<div style="font-size:14px;margin-bottom:10px">Arrivée ${esc(new Date(e.t0).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}))}${e.t1?' · Départ '+esc(new Date(e.t1).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}))+' · <b>'+esc(durP(e))+'</b>':' · en cours'}</div>`:''}
+   ${e.t0&&!e.t1&&C.i.plan===e.id?`<button class="bp" onclick="openWork()">Ouvrir mes travaux</button><div style="height:9px"></div>`:''}
+   ${!e.t0?`<button class="bp" onclick="startPl('${e.id}')">Démarrer l'intervention</button>`
+    :(!e.t1?`<button class="bs" style="color:var(--an);border-color:var(--an)" onclick="stopPl('${e.id}')">Terminer et pointer la sortie</button>`
+    :`<button class="bs" onclick="startPl('${e.id}')">Reprendre cette intervention</button>`)}
+  </div></div>
+  <div style="height:24px"></div>`;
+  loadPh(); return}
+ app.innerHTML=`
+ <div class="card"><div class="pad">
+  <label>Société</label><input value="${esc(e.soc)}" onchange="setPl('${e.id}','soc',this.value)" placeholder="ex : Domo Fluides" ${RO()?'disabled':''}>
+  <label>Adresse</label><input value="${esc(e.adr)}" onchange="setPl('${e.id}','adr',this.value)" placeholder="rue, n°" ${RO()?'disabled':''}>
+  <label>Commune</label><input value="${esc(e.ville)}" onchange="setPl('${e.id}','ville',this.value)" placeholder="ex : Montrond-les-Bains" ${RO()?'disabled':''}>
   <div class="row">
-   <div><label>Date</label><input type="date" value="${esc(e.d)}" onchange="setPl('${e.id}','d',this.value);render()"></div>
-   <div><label>Heure</label><input type="time" value="${esc(e.h)}" onchange="setPl('${e.id}','h',this.value)"></div></div>
+   <div><label>N° d'affaire</label><input value="${esc(e.aff||'')}" onchange="setPl('${e.id}','aff',this.value)" ${RO()?'disabled':''}></div>
+   <div><label>Technicien</label><input value="${esc(e.tech||'')}" onchange="setPl('${e.id}','tech',this.value)" placeholder="nom" ${RO()?'disabled':''}></div></div>
   <div class="row">
-   <div><label>Durée prévue (h)</label><input value="${esc(e.dur)}" onchange="setPl('${e.id}','dur',this.value)" inputmode="decimal" placeholder="5"></div>
-   <div><label>Type</label><select onchange="setPl('${e.id}','typ',this.value)">${TYPM.map(t=>`<option${t===e.typ?' selected':''}>${esc(t)}</option>`).join('')}</select></div></div>
+   <div><label>Bâtiment</label><input value="${esc(e.bat||'')}" onchange="setPl('${e.id}','bat',this.value)" ${RO()?'disabled':''}></div>
+   <div><label>Local</label><input value="${esc(e.loc2||'')}" onchange="setPl('${e.id}','loc2',this.value)" ${RO()?'disabled':''}></div></div>
+  <div class="row">
+   <div><label>Téléphone client</label><input type="tel" value="${esc(e.tel||'')}" onchange="setPl('${e.id}','tel',this.value)" ${RO()?'disabled':''}></div>
+   <div><label>Email client</label><input type="email" value="${esc(e.mail||'')}" onchange="setPl('${e.id}','mail',this.value)" ${RO()?'disabled':''}></div></div>
+  <div class="row">
+   <div><label>Référent site</label><input value="${esc(e.ref||'')}" onchange="setPl('${e.id}','ref',this.value)" placeholder="nom" ${RO()?'disabled':''}></div>
+   <div><label>Tél. référent</label><input type="tel" value="${esc(e.reftel||'')}" onchange="setPl('${e.id}','reftel',this.value)" ${RO()?'disabled':''}></div></div>
+  <div class="row">
+   <div><label>Date</label><input type="date" value="${esc(e.d)}" onchange="setPl('${e.id}','d',this.value);render()" ${RO()?'disabled':''}></div>
+   <div><label>Heure</label><input type="time" value="${esc(e.h)}" onchange="setPl('${e.id}','h',this.value)" ${RO()?'disabled':''}></div></div>
+  <div class="row">
+   <div><label>Durée prévue (h)</label><input value="${esc(e.dur)}" onchange="setPl('${e.id}','dur',this.value)" inputmode="decimal" placeholder="5" ${RO()?'disabled':''}></div>
+   <div><label>Nature</label><input value="${esc(natLabel(e))}" disabled></div></div>
+  <div style="font-size:12.5px;color:var(--mu);margin-top:6px">La nature se déduit des travaux à réaliser, plus bas.</div>
  </div></div>
  <div class="card"><h2>Plaque signalétique</h2><div class="pad" style="padding-top:4px">
   <div class="row">
@@ -642,21 +1006,110 @@ function vPlanE(){
   ${taLive('ta_pn')}
   <div style="height:10px"></div>
  </div></div>
+ ${prepCard(e)}
+ ${RO()&&e.instr?`<div class="card"><h2>Instructions du superviseur</h2><div class="pad" style="white-space:pre-wrap">${esc(e.instr)}</div></div>`:''}
  <div class="card"><h2>Pointage</h2><div class="pad" style="padding-top:6px">
   ${e.t0?`<div style="font-size:14px;margin-bottom:10px">Arrivée ${esc(new Date(e.t0).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}))}${e.t1?' · Départ '+esc(new Date(e.t1).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}))+' · <b>'+esc(durP(e))+'</b>':' · en cours'}</div>`:''}
-  ${!e.t0?`<button class="bp" onclick="startPl('${e.id}')">Démarrer l'intervention</button>`
+  ${!RO()?(e.t0?'':'<div style="color:var(--mu);font-size:13.5px">Le pointage est fait par le technicien sur le terrain.</div>'):`
+   ${e.t0&&!e.t1&&C.i.plan===e.id?`<button class="bp" onclick="openWork()">Ouvrir mes travaux</button><div style="height:9px"></div>`:''}
+   ${!e.t0?`<button class="bp" onclick="startPl('${e.id}')">Démarrer l'intervention</button>`
    :(!e.t1?`<button class="bp" style="background:var(--an)" onclick="stopPl('${e.id}')">Terminer et pointer la sortie</button>`
-   :`<button class="bs" onclick="startPl('${e.id}')">Reprendre cette intervention</button>`)}
+   :`<button class="bs" onclick="startPl('${e.id}')">Reprendre cette intervention</button>`)}`}
  </div></div>
  <button class="bs" onclick="go({n:'plan'})">Retour au planning</button>
- <div style="height:10px"></div>
- <button class="bs" style="color:var(--an);border-color:var(--an)" onclick="rmPl('${e.id}')">Retirer du planning</button>
+ ${RO()?'':`<div style="height:10px"></div><button class="bs" style="color:var(--an);border-color:var(--an)" onclick="rmPl('${e.id}')">Retirer du planning</button>`}
  <div style="height:24px"></div>`;
  loadPh()}
 
+
+/* ---------- modules métier ---------- */
+function gsOf(mode){return C.g.filter(g=>(g.mode||'ent')===mode)}
+function vMod(){
+ const mode=V.mode||'ent', mes=mode==='mes';
+ document.getElementById('ttl').textContent=mes?'Mise en service':'Entretien';
+ const G=gsOf(mode), tot=G.reduce((a,g)=>a+g.u.length,0);
+ let h=`<div class="card"><div style="display:flex;align-items:center;gap:8px;padding-right:11px">
+  <h2 style="flex:1">${G.length} groupe${G.length>1?'s':''}, ${tot} unité${tot>1?'s':''}</h2>
+  ${G.length&&!RO()?`<button class="bg2" style="padding:7px 12px;font-size:13px" onclick="EDIT=!EDIT;render()">${EDIT?'Terminé':'Modifier'}</button>`:''}</div>
+  ${G.map(g=>{const an=anoCount(g),pb=nok(g).length;
+   const pill=gDone(g)?(an?`<span class="pill p-an">${an} anomalie${an>1?'s':''}</span>`:'<span class="pill p-ok">Conforme</span>')
+    :(pb?`<span class="pill p-an">${pb} à vérifier</span>`:'<span class="pill p-td">À valider</span>');
+   return `<div class="eq" ${EDIT?'':`onclick="go({n:'eq',g:'${g.id}'})"`}>
+    ${EDIT?'':`<div class="ic">${g.u.length}×</div>`}
+    <div class="tt"><b>${esc(g.nom||T(g.t).nom)}</b><span>${esc(T(g.t).fam)} · ${g.u.length} unité${g.u.length>1?'s':''}</span></div>
+    ${EDIT?`<div style="display:flex;align-items:center;gap:5px;flex:none">
+      <button onclick="decU('${g.id}')" style="width:40px;height:40px;background:#eef2f7;color:var(--bl);font-size:23px;font-weight:700;border:1px solid var(--bd);border-radius:9px;line-height:1">−</button>
+      <b style="min-width:20px;text-align:center;font-size:16px">${g.u.length}</b>
+      <button onclick="incU('${g.id}')" style="width:40px;height:40px;background:#eef2f7;color:var(--bl);font-size:21px;font-weight:700;border:1px solid var(--bd);border-radius:9px;line-height:1">+</button>
+      <button onclick="delG('${g.id}')" style="width:40px;height:40px;background:var(--an);color:#fff;font-size:17px;font-weight:700;border-radius:9px;margin-left:5px;line-height:1">✕</button></div>`:pill}
+   </div>`}).join('')||`<div class="pad" style="color:var(--mu);text-align:center">${mes?'Aucune mise en service':'Aucun équipement'}</div>`}
+ </div>
+ ${EDIT?'<div class="tip">Le − retire la dernière unité, le ✕ supprime le groupe.</div>':''}
+ ${RO()?'<div class="tip">Liste définie par le superviseur. Tu remplis les checklists, tu ne peux pas ajouter ni retirer d\'équipement.</div>'
+  :`<button class="bp" onclick="go({n:'add',mode:'${mode}'})">+ ${mes?'Ajouter une mise en service':'Ajouter un équipement'}</button>`}
+ <div style="height:24px"></div>`;
+ app.innerHTML=h}
+
+/* ---------- installation ---------- */
+function newIns(){const e={id:uid(),nom:'',note:'',ph:{}};C.ins.push(e);save();go({n:'inse',i:e.id})}
+function setIns(id,k,v){const e=C.ins.find(x=>x.id===id);if(e){e[k]=v;save()}}
+function delIns(id){const ix=C.ins.findIndex(x=>x.id===id);if(ix<0)return;const e=C.ins[ix];
+ C.ins.splice(ix,1);save();go({n:'ins'});
+ toastU((e.nom||'Équipement')+' supprimé',()=>{C.ins.splice(ix,0,e);save();render()},
+  async()=>{for(const k in (e.ph||{}))for(const q of e.ph[k])await phDel(q)})}
+function vIns(){
+ document.getElementById('ttl').textContent='Installation';
+ app.innerHTML=`<div class="card"><h2>Équipements installés — ${C.ins.length}</h2>
+  ${C.ins.map(e=>`<div class="eq" onclick="go({n:'inse',i:'${e.id}'})">
+   <div class="ic" style="background:#1a8a4a">+</div>
+   <div class="tt"><b>${esc(e.nom||'Équipement sans nom')}</b><span>${esc(e.note?e.note.slice(0,60):'Travaux non décrits')}</span></div>
+   <span class="pill ${(e.ph&&e.ph.trav||[]).length?'p-ok':'p-td'}">${((e.ph&&e.ph.eq||[]).length+(e.ph&&e.ph.trav||[]).length)||0} photo${((e.ph&&e.ph.eq||[]).length+(e.ph&&e.ph.trav||[]).length)>1?'s':''}</span></div>`).join('')
+   ||'<div class="pad" style="color:var(--mu);text-align:center">Aucun équipement installé</div>'}
+ </div>
+ ${RO()?'<div class="tip">Liste définie par le superviseur. Décris les travaux et ajoute tes photos.</div>'
+  :'<button class="bp" onclick="newIns()">+ Ajouter un équipement installé</button>'}
+ <div style="height:24px"></div>`}
+function vInsE(){
+ const e=C.ins.find(x=>x.id===V.i); if(!e)return go({n:'ins'});
+ document.getElementById('ttl').textContent=e.nom||'Équipement installé';
+ app.innerHTML=`<div class="card"><h2>Équipement</h2><div class="pad" style="padding-top:4px">
+  <label>Nom de l'équipement</label>
+  <div class="tarow"><input id="ta_in" value="${esc(e.nom)}" onchange="setIns('${e.id}','nom',this.value)" placeholder="ex : Rooftop Lennox toiture nord">${taMic('ta_in')}</div>
+  ${taLive('ta_in')}
+  <label>Photo de l'équipement</label>
+  <div class="ph">${(e.ph&&e.ph.eq||[]).map(q=>`<img src="" data-k="${q}" onclick="delPh('eq','${q}','i','${e.id}')">`).join('')}
+   <button class="add" onclick="addPh('eq','i','${e.id}')">+</button></div>
+  <div style="height:12px"></div>
+ </div></div>
+ <div class="card"><h2>Détail des travaux réalisés</h2><div class="pad" style="padding-top:4px">
+  <div class="tarow"><textarea id="ta_it" onchange="setIns('${e.id}','note',this.value)" placeholder="Ce qui a été posé, raccordé, réglé — dicte, c'est plus rapide">${esc(e.note)}</textarea>${taMic('ta_it')}</div>
+  ${taLive('ta_it')}
+  <label>Photos des travaux</label>
+  <div class="ph">${(e.ph&&e.ph.trav||[]).map(q=>`<img src="" data-k="${q}" onclick="delPh('trav','${q}','i','${e.id}')">`).join('')}
+   <button class="add" onclick="addPh('trav','i','${e.id}')">+</button></div>
+  <div style="height:12px"></div>
+ </div></div>
+ <button class="bp" onclick="go({n:'ins'})">Enregistrer et revenir</button>
+ <div style="height:10px"></div>
+ ${RO()?'':`<button class="bs" style="color:var(--an);border-color:var(--an)" onclick="delIns('${e.id}')">Supprimer</button>`}
+ <div style="height:24px"></div>`;
+ loadPh()}
+
+/* ---------- documents (CERFA) ---------- */
+let DOCG=null;
+function addDoc(gid){DOCG=gid;document.getElementById('docpick').click()}
+function delDoc(gid,k){ask('Supprimer ce document ?',async()=>{const g=C.g.find(x=>x.id===gid);
+ g.docs=(g.docs||[]).filter(d=>d.k!==k);await phDel(k);save();render()})}
+async function openDoc(k,name){const d=await phGet(k); if(!d)return info('Document introuvable.');
+ const w=document.getElementById('docview');
+ w.innerHTML=d.indexOf('data:application/pdf')===0
+  ?`<div style="font-size:14px">Document PDF <b>${esc(name)}</b> enregistré sur l'appareil.<br><br><a href="${d}" download="${esc(name)}" style="color:var(--bl);font-weight:700">Ouvrir / enregistrer</a></div>`
+  :`<img src="${d}" style="width:100%;border-radius:9px">`;
+ dlg(w.innerHTML,{yes:'Fermer',showNo:false})}
+
 /* ---------- écrans ---------- */
 let V={n:'home'};
-function go(v){if(REC)micOff();if(v.n!=='eq'||v.g!==V.g)OPEN.clear();if(v.n!=='pan')EDITP=false;V=v;render();window.scrollTo(0,0)}
+function go(v){if(REC)micOff();if(v.n!=='eq'||v.g!==V.g)OPEN.clear();if(v.n!=='pan')EDITP=false; if(v.n!=='mod')EDIT=false;V=v;render();window.scrollTo(0,0)}
 $('#bk').onclick=()=>{if(V.n==='eq'||V.n==='rep'||V.n==='add'||V.n==='info')go({n:'home'});else go({n:'home'})};
 
 function render(){
@@ -665,67 +1118,95 @@ function render(){
  $('#sub1').textContent=(i.client||'Client ?')+(i.batiment?' · '+i.batiment:'');
  $('#sub2').textContent=i.date?i.date.split('-').reverse().join('/'):'';
  $('#offb').classList.toggle('hide',navigator.onLine);
- ({home:vHome,info:vInfo,add:vAdd,eq:vEq,rep:vRep,arch:vArch,pan:vPan,pane:vPanE,plan:vPlan,plane:vPlanE})[V.n]();
+ $('#rolep').textContent=S.role==='sup'?'Superviseur':'Technicien';
+ ({home:vHome,info:vInfo,add:vAdd,eq:vEq,rep:vRep,arch:vArch,pan:vPan,pane:vPanE,plan:vPlan,plane:vPlanE,mod:vMod,ins:vIns,inse:vInsE,store:vStore})[V.n]();
 }
 
 /* --- accueil --- */
+function workTarget(){
+ const e=S.plan.find(x=>x.id===C.i.plan), ty=(e&&e.typ)||C.i.visite||'';
+ const first=(e&&e.prep||[])[0];
+ if(first)return first.mode==='ins'?{n:'ins'}:first.mode==='pan'?{n:'pan'}:{n:'mod',mode:first.mode};
+ if(ty==='Mise en service')return {n:'mod',mode:'mes'};
+ if(ty==='Installation')return {n:'ins'};
+ return {n:'mod',mode:'ent'};
+}
+function openWork(){const t=workTarget();
+ if(t.n==='mod'){const G=gsOf(t.mode); if(G.length===1)return go({n:'eq',g:G[0].id})}
+ if(t.n==='ins'&&C.ins.length===1)return go({n:'inse',i:C.ins[0].id});
+ go(t)}
+function planRow(e){
+ const run=!!e.t0&&!e.t1, fin=!!e.t1;
+ const bg=run?'#1a8a4a':(fin?'#5d6b80':'#8a94a6');
+ const pill=(!RO()&&!e.val)?'<span class="pill p-td">Brouillon</span>'
+  :run?'<span class="pill p-ok">En cours par le technicien</span>'
+  :fin?`<span class="pill p-ok">${esc(durP(e))}</span>`
+  :'<span class="pill p-td">À faire</span>';
+ return `<div class="eq" onclick="go({n:'plane',e:'${e.id}'})">
+  <div class="ic" style="background:${bg};font-size:12px">${esc(e.h||'--')}</div>
+  <div class="tt" style="${run?'':'opacity:.72'}"><b>${esc(e.soc||'Société ?')}</b><span>${esc([e.ville,natLabel(e),eqLabel(e).join(', ')].filter(Boolean).join(' · '))}</span></div>
+  ${pill}</div>`}
 function vHome(){
  $('#ttl').textContent='Carnet CVC';
- const i=C.i, nb=C.g.length;
- const tot=C.g.reduce((a,g)=>a+g.u.length,0);
- app.innerHTML=`
- ${(()=>{const t=isoL(new Date()),j=S.plan.filter(e=>e.d===t);
-   return `<div class="card"><div style="display:flex;align-items:center;gap:8px;padding-right:11px">
-    <h2 style="flex:1">Planning du jour — ${j.length}</h2>
-    <button class="bg2" style="padding:7px 12px;font-size:13px" onclick="PV='j';PD=isoL(new Date());go({n:'plan'})">Ouvrir</button></div>
-    ${j.length?j.map(e=>`<div class="eq" onclick="go({n:'plane',e:'${e.id}'})">
-      <div class="ic" style="background:${e.st==='Terminée'?'#1a8a4a':'var(--bl)'};font-size:12px">${esc(e.h||'--')}</div>
-      <div class="tt"><b>${esc(e.soc||'Société ?')}</b><span>${esc([e.ville,e.typ].filter(Boolean).join(' · '))}</span></div>
-      <span class="pill ${e.st==='Terminée'?'p-ok':(e.st==='En cours'?'p-an':'p-td')}">${esc(durP(e)||e.st)}</span></div>`).join('')
-     :'<div class="pad" style="color:var(--mu);text-align:center">Rien de planifié aujourd\'hui</div>'}
-   </div>`})()}
- <div class="card"><h2>Intervention</h2><div class="pad">
-   <div style="font-size:15px">${i.client?`<b>${esc(i.client)}</b>`:'<span style="color:var(--mu)">Aucun client saisi</span>'}
-   ${i.affaire?`<div style="color:var(--mu);font-size:13px">Affaire ${esc(i.affaire)}</div>`:''}
-   ${i.adr?`<div style="color:var(--mu);font-size:13px">${esc(i.adr)}</div>`:''}
-   ${i.batiment||i.local?`<div style="color:var(--mu);font-size:13px">${esc([i.batiment,i.local].filter(Boolean).join(' · '))}</div>`:''}
-   ${i.technicien?`<div style="color:var(--mu);font-size:13px">${esc(i.technicien)}</div>`:''}</div>
-   <button class="bs" style="margin-top:11px" onclick="go({n:'info'})">Modifier l'intervention</button>
- </div></div>
- ${nb?'':'<div class="tip">Ajoute un équipement : choisis le type, indique le nombre d\'unités, et la checklist BEALEM se génère déjà cochée conforme. Tu ne touches que les exceptions.</div>'}
- <div class="card"><div style="display:flex;align-items:center;gap:8px;padding-right:11px">
-   <h2 style="flex:1">Équipements — ${nb} groupe${nb>1?'s':''}, ${tot} unité${tot>1?'s':''}</h2>
-   ${nb?`<button class="bg2" style="padding:7px 12px;font-size:13px" onclick="EDIT=!EDIT;render()">${EDIT?'Terminé':'Modifier'}</button>`:''}</div>
-  ${C.g.map(g=>{const ty=T(g.t);const an=anoCount(g);const pb=nok(g).length;
-   const pill=gDone(g)?(an?`<span class="pill p-an">${an} anomalie${an>1?'s':''}</span>`:'<span class="pill p-ok">Conforme</span>')
-    :(pb?`<span class="pill p-an">${pb} à vérifier</span>`:'<span class="pill p-td">À valider</span>');
-   return `<div class="eq" ${EDIT?'':`onclick="go({n:'eq',g:'${g.id}'})"`}>
-    ${EDIT?'':`<div class="ic">${g.u.length}×</div>`}
-    <div class="tt"><b>${esc(g.nom||ty.nom)}</b><span>${esc(ty.fam)} · ${g.u.length} unité${g.u.length>1?'s':''}</span></div>
-    ${EDIT?`<div style="display:flex;align-items:center;gap:5px;flex:none">
-      <button onclick="decU('${g.id}')" style="width:40px;height:40px;background:#eef2f7;color:var(--bl);font-size:23px;font-weight:700;border:1px solid var(--bd);border-radius:9px;line-height:1">−</button>
-      <b style="min-width:20px;text-align:center;font-size:16px">${g.u.length}</b>
-      <button onclick="incU('${g.id}')" style="width:40px;height:40px;background:#eef2f7;color:var(--bl);font-size:21px;font-weight:700;border:1px solid var(--bd);border-radius:9px;line-height:1">+</button>
-      <button onclick="delG('${g.id}')" title="Supprimer le groupe" style="width:40px;height:40px;background:var(--an);color:#fff;font-size:17px;font-weight:700;border-radius:9px;margin-left:5px;line-height:1">✕</button>
-     </div>`:pill}
-   </div>`}).join('')||'<div class="pad" style="color:var(--mu);text-align:center">Aucun équipement</div>'}
- </div>
- ${EDIT?'<div class="tip">Le − retire la dernière unité du groupe, le ✕ supprime le groupe entier. Pour enlever une unité précise, ouvre le groupe et sélectionne-la.</div>':''}
- ${S.arch.length?`<div class="card"><h2>Interventions archivées — ${S.arch.length}</h2>
-  ${S.arch.map(a=>`<div class="eq" onclick="go({n:'arch',a:'${a.id}'})">
-   <div class="ic" style="background:#5d6b80">OK</div>
-   <div class="tt"><b>${esc(a.i.client||'Sans client')}</b><span>${esc(a.i.date?a.i.date.split('-').reverse().join('/'):'')} · ${a.g.length} groupe${a.g.length>1?'s':''} · ${a.g.reduce((x,g)=>x+g.u.length,0)} unité${a.g.reduce((x,g)=>x+g.u.length,0)>1?'s':''}</span></div>
-   <span class="pill p-ok">Archivée</span></div>`).join('')}
- </div>`:''}
- <button class="bp" onclick="go({n:'add'})">+ Ajouter un équipement</button>
- <div style="height:10px"></div>
- <button class="bs" onclick="go({n:'pan'})">Base de pannes — rechercher un code défaut</button>
- ${nb?'<div style="height:10px"></div><button class="bs" onclick="go({n:\'rep\'})">Générer le rapport</button>':''}
- <div style="height:18px"></div>`;
+ const i=C.i, t=isoL(new Date());
+ const j=S.plan.filter(e=>e.d===t&&!e.closed&&(!RO()||e.val));
+ const suiv=S.plan.filter(e=>e.d>t&&!e.closed&&(!RO()||e.val)).sort((a,b)=>(a.d+a.h).localeCompare(b.d+b.h)).slice(0,3);
+ const pe=S.plan.find(x=>x.id===i.plan);
+ const planCard=`<div class="card"><div style="display:flex;align-items:center;gap:8px;padding-right:11px">
+   <h2 style="flex:1">${RO()?'Mes interventions du jour':'Interventions du jour'} — ${j.length}</h2>
+   <button class="bg2" style="padding:7px 12px;font-size:13px" onclick="PV='j';PD=isoL(new Date());go({n:'plan'})">Jour · semaine · mois</button></div>
+  ${j.length?j.map(planRow).join('')
+   :`<div class="pad" style="color:var(--mu);text-align:center">Rien ${RO()?'de prévu':'de planifié'} aujourd'hui</div>`}
+  ${suiv.length?`<div class="sec">À venir</div>`+suiv.map(e=>`<div class="eq" onclick="go({n:'plane',e:'${e.id}'})">
+    <div class="ic" style="background:#8a94a6;font-size:11px">${esc(parseD(e.d).toLocaleDateString('fr-FR',{day:'2-digit',month:'2-digit'}))}</div>
+    <div class="tt"><b>${esc(e.soc||'Société ?')}</b><span>${esc([e.h,e.ville,natLabel(e)].filter(Boolean).join(' · '))}</span></div>
+    ${!RO()&&!e.val?'<span class="pill p-td">Brouillon</span>':'<span class="pill p-td">À venir</span>'}</div>`).join(''):''}
+ </div>`;
+ const AV=S.arch.filter(a=>!a.stored), AS=S.arch.filter(a=>a.stored);
+ const archCard=(!RO()&&(AV.length||AS.length))?`<div class="card">
+  <div style="display:flex;align-items:center;gap:8px;padding-right:11px">
+   <h2 style="flex:1">Interventions reçues — ${AV.length}</h2>
+   <button class="bg2" style="padding:7px 12px;font-size:13px;display:flex;align-items:center;gap:6px" onclick="go({n:'store'})">
+    <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor"><path d="M3 5h18v4H3V5zm1 6h16v8H4v-8zm5 2v2h6v-2H9z"/></svg>Stockage${AS.length?' ('+AS.length+')':''}</button></div>
+  ${AV.slice(0,8).map(a=>`<div class="eq">
+   <div class="ic" style="background:#5d6b80" onclick="go({n:'arch',a:'${a.id}'})">OK</div>
+   <div class="tt" onclick="go({n:'arch',a:'${a.id}'})"><b>${esc(a.i.client||'Sans client')}</b><span>${esc(a.i.date?a.i.date.split('-').reverse().join('/'):'')} · ${a.g.length} groupe${a.g.length>1?'s':''}</span></div>
+   <button class="bg2" style="padding:9px 12px;font-size:13px;flex:none" onclick="store('${a.id}')">Stocker</button></div>`).join('')
+   ||'<div class="pad" style="color:var(--mu);text-align:center">Rien à traiter — tout est au stockage</div>'}
+ </div>`:'';
+
+ if(!RO()){
+  const br=S.plan.filter(e=>!e.val).length;
+  app.innerHTML=planCard
+  +`<button class="bp" onclick="PD=isoL(new Date());newPl()">+ Créer une intervention</button>
+    <div style="height:10px"></div>
+    <button class="bs" onclick="PV='s';PD=isoL(new Date());go({n:'plan'})">Voir tout le planning${br?' — '+br+' brouillon'+(br>1?'s':''):''}</button>
+    <div style="height:14px"></div>`
+  +archCard+'<div style="height:24px"></div>';
+  return}
+
+ const enCours=pe&&pe.t0&&!pe.t1;
+ const hasWork=gsOf('ent').length||gsOf('mes').length||C.ins.length||C.p.length;
+ app.innerHTML=planCard
+ +(enCours?`<div class="card"><h2>Intervention en cours</h2><div class="pad">
+   <div style="font-size:15px"><b>${esc(pe.soc||'Société ?')}</b>
+    ${pe.ville||pe.adr?`<div style="color:var(--mu);font-size:13px">${esc([pe.adr,pe.ville].filter(Boolean).join(', '))}</div>`:''}
+    <div style="color:var(--mu);font-size:13px">${esc(natLabel(pe))} · démarrée à ${esc(new Date(pe.t0).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}))}</div></div>
+   ${pe.instr?`<div class="tip" style="margin-top:11px;white-space:pre-wrap">${esc(pe.instr)}</div>`:'<div style="height:11px"></div>'}
+   <button class="bp" onclick="openWork()">Ouvrir mes travaux</button>
+   <div style="height:9px"></div>
+   <button class="bs" onclick="go({n:'pan'})">Signaler une panne</button>
+   <div style="height:9px"></div>
+   <button class="bs" onclick="go({n:'plane',e:'${pe.id}'})">Pointer la sortie</button>
+  </div></div>`
+  :`<div class="tip">Ouvre une intervention de ton planning et appuie sur « Démarrer » pour commencer à saisir.</div>`)
+ +(hasWork?`<button class="bs" onclick="go({n:'rep'})">Générer le rapport</button><div style="height:14px"></div>`:'')
+ +archCard+'<div style="height:24px"></div>';
 }
 
 /* --- infos intervention --- */
 function vInfo(){
+ if(RO())return go({n:'home'});
  $('#ttl').textContent='Intervention';
  const i=C.i;
  app.innerHTML=`<div class="card"><div class="pad">
@@ -744,12 +1225,12 @@ function vInfo(){
  <div style="height:18px"></div>`;
 }
 function saveInfo(){['client','adr','affaire','batiment','local','technicien','date','visite'].forEach(k=>C.i[k]=$('#f_'+k).value);save();toast('Enregistré');go({n:'home'})}
-function archive(){S.arch.unshift({id:uid(),closed:new Date().toISOString(),i:JSON.parse(JSON.stringify(C.i)),g:JSON.parse(JSON.stringify(C.g)),p:JSON.parse(JSON.stringify(C.p||[])),concl:C.concl})}
+function archive(){S.arch.unshift({id:uid(),closed:new Date().toISOString(),i:JSON.parse(JSON.stringify(C.i)),g:JSON.parse(JSON.stringify(C.g)),p:JSON.parse(JSON.stringify(C.p||[])),ins:JSON.parse(JSON.stringify(C.ins||[])),concl:C.concl})}
 function closeI(){
  if(!C.g.length)return info("Rien à archiver : aucune intervention n'a d'équipement.");
  const ouv=C.g.filter(g=>!gDone(g)).length;
  ask(ouv?ouv+" groupe"+(ouv>1?"s ne sont":" n'est")+" pas encore validé"+(ouv>1?"s":"")+". Archiver quand même ?":"Clôturer cette intervention et l'archiver sur l'appareil ?",
-  ()=>{archive();C=S.cur=newInt();save();toast('Intervention archivée');go({n:'home'})})}
+  ()=>{archive();C=S.cur=newInt();C.p=[];C.ins=[];save();toast('Intervention archivée');go({n:'home'})})}
 function delArch(id){ask("Supprimer définitivement cette intervention archivée et ses photos ?",async()=>{
  const a=S.arch.find(x=>x.id===id);
  if(a)for(const g of a.g)for(const k in (g.ph||{}))for(const p of g.ph[k])await phDel(p);
@@ -757,11 +1238,13 @@ function delArch(id){ask("Supprimer définitivement cette intervention archivée
 
 /* --- ajout équipement --- */
 function vAdd(){
- $('#ttl').textContent='Ajouter un équipement';
- const fams=[...new Set(TYPES.map(t=>t.fam))];
+ const mode=V.mode||'ent';
+ $('#ttl').textContent=mode==='mes'?'Nouvelle mise en service':'Ajouter un équipement';
+ const SEL=TYPES.filter(t=>t.fam!=='Chantier');
+ const fams=[...new Set(SEL.map(t=>t.fam))];
  app.innerHTML=`<div class="card"><div class="pad">
-  <label>Procédure d'entretien</label>
-  <select id="a_t" onchange="addChg()">${fams.map(f=>`<optgroup label="${esc(f)}">${TYPES.filter(t=>t.fam===f).map(t=>`<option value="${t.id}">${esc(t.nom)}</option>`).join('')}</optgroup>`).join('')}</select>
+  <label>${mode==='mes'?'Équipement à mettre en service':"Procédure d'entretien"}</label>
+  <select id="a_t" onchange="addChg()">${fams.map(f=>`<optgroup label="${esc(f)}">${SEL.filter(t=>t.fam===f).map(t=>`<option value="${t.id}">${esc(t.nom)}</option>`).join('')}</optgroup>`).join('')}</select>
   <div id="a_libre" class="hide"><label>Nom de l'équipement</label><input id="a_nom" placeholder="ex : Chaudière Hoval BIC 960"></div>
   <label>Combien d'unités ?</label>
   <div class="qty"><button onclick="qd(-1)">−</button><input id="a_n" type="number" min="1" max="60" value="1"><button onclick="qd(1)">+</button></div>
@@ -776,18 +1259,26 @@ function addChg(){const t=T($('#a_t').value);$('#a_libre').classList.toggle('hid
  if(!t.multi)$('#a_n').value=1}
 function qd(d){const e=$('#a_n');e.value=Math.max(1,Math.min(60,(+e.value||1)+d))}
 function addGo(){
+ if(RO())return info("Seul le superviseur peut ajouter un équipement à l'intervention.");
  const t=T($('#a_t').value), n=Math.max(1,Math.min(60,+$('#a_n').value||1)), pfx=($('#a_pfx').value||'EQ').trim();
  const nom=t.libre?($('#a_nom').value.trim()||t.nom):t.nom;
  const u=[];for(let k=1;k<=n;k++)u.push({id:uid(),n:pfx+' '+k,loc:'',acces:'',serie:''});
- C.g.push({id:uid(),t:t.id,nom,u,st:{},no:{},me:{},ph:{},done:false});
+ C.g.push({id:uid(),t:t.id,mode:V.mode||'ent',nom,u,st:{},no:{},me:{},ph:{},docs:[],done:false});
  save();go({n:'eq',g:C.g[C.g.length-1].id});
 }
 
 /* --- checklist --- */
 let CUR='all', EDIT=false, EDITP=false, OPEN=new Set();
+const RO=()=>S.role==='tech';
+function roleDlg(){dlg(`<b>Interface active</b>
+ <div style="color:var(--mu);font-size:14px;margin:5px 0 15px">Le superviseur construit le planning. Le technicien le consulte et pointe ses interventions, sans pouvoir le modifier.</div>
+ <button class="bs" style="margin-bottom:10px;${S.role==='sup'?'background:var(--bl);color:#fff;border-color:var(--bl)':''}" onclick="setRole('sup')">Superviseur<br><span style="font-weight:400;font-size:13px">Crée, modifie et supprime les interventions</span></button>
+ <button class="bs" style="${S.role==='tech'?'background:var(--bl);color:#fff;border-color:var(--bl)':''}" onclick="setRole('tech')">Technicien<br><span style="font-weight:400;font-size:13px">Consulte le planning, pointe, saisit ses rapports</span></button>`,
+ {yes:'Fermer',showNo:false})}
+function setRole(r){S.role=r;save();mclose();go({n:'home'});toast(r==='sup'?'Interface superviseur':'Interface technicien')}
 function tog(k){OPEN.has(k)?OPEN.delete(k):OPEN.add(k);render()}
 function delG(id){const ix=C.g.findIndex(x=>x.id===id);if(ix<0)return;
- const g=C.g[ix], nm=g.nom||T(g.t).nom;
+ const g=C.g[ix], nm=gName(g);
  C.g.splice(ix,1);save();render();
  toastU(nm+' supprimé',()=>{C.g.splice(ix,0,g);save();render()},
   async()=>{for(const k in (g.ph||{}))for(const p of g.ph[k])await phDel(p)})}
@@ -819,8 +1310,8 @@ function delU(id){const g=C.g.find(x=>x.id===V.g);
 function vEq(){
  const g=C.g.find(x=>x.id===V.g); if(!g)return go({n:'home'});
  const ty=T(g.t);
- $('#ttl').textContent=g.nom||ty.nom;
- const ls=lines(ty);
+ $('#ttl').textContent=gName(g);
+ const ls=linesOf(g);
  const multi=g.u.length>1;
  if(!multi)CUR=g.u[0].id;
  if(CUR!=='all'&&!g.u.some(x=>x.id===CUR))CUR='all';
@@ -835,7 +1326,7 @@ function vEq(){
    <button class="bg2" onclick="allOk()">Tout conforme</button></div>`;
  const P=nok(g);
  h+=P.length
-  ?`<div style="background:var(--anbg);color:var(--an);padding:10px 13px;font-size:13.5px;font-weight:700">${P.length} ligne${P.length>1?'s':''} non conforme${P.length>1?'s':''} — tu les reverras au récapitulatif</div>`
+  ?`<div style="background:var(--anbg);color:var(--an);padding:10px 13px;font-size:13.5px;font-weight:700">${P.filter(x=>!x.s).length} à renseigner · ${P.filter(x=>x.s==='ano').length} anomalie${P.filter(x=>x.s==='ano').length>1?'s':''} · ${P.filter(x=>x.s==='na').length} non réalisé${P.filter(x=>x.s==='na').length>1?'s':''}</div>`
   :`<div style="background:var(--okbg);color:var(--ok);padding:10px 13px;font-size:13.5px;font-weight:700">Toutes les lignes conformes</div>`;
  if(uSel){h+=`<div class="card"><div class="pad" style="padding-bottom:4px">
    <div class="row"><div><label>Nom / repère</label><input value="${esc(uSel.n)}" onchange="setU('${uSel.id}','n',this.value)"></div>
@@ -851,33 +1342,40 @@ function vEq(){
   const us=CUR==='all'?g.u.map(x=>x.id):[CUR];
   const sts=[...new Set(us.map(u=>stOf(g,l.k,u)))];
   const st=sts.length===1?sts[0]:'mix';
-  const ico={ok:'✓',ano:'!',na:'–',mix:'~'}[st];
-  const cls={ok:'s-ok',ano:'s-an',na:'s-na',mix:'s-na'}[st];
+  const ico={'':'○',ok:'✓',ano:'!',na:'–',mix:'~'}[st];
+  const cls={'':'s-nu',ok:'s-ok',ano:'s-an',na:'s-na',mix:'s-na'}[st];
   const nk=l.k+'|'+(CUR==='all'?'all':CUR);
-  const note=(g.no[nk]||'').trim(), nph=(g.ph[nk]||[]).length;
-  const open=OPEN.has(l.k)||st==='ano'||st==='na';
-  const mark=(!open&&(note||nph))?` <span style="color:var(--bl2);font-weight:700">● ${esc(nph?(note?'note + '+nph+' photo'+(nph>1?'s':''):nph+' photo'+(nph>1?'s':'')):'note')}</span>`:'';
+  const note=(g.no[nk]||'').trim();
+  const open=OPEN.has(l.k)||st==='ano'||st==='na'||!!note;
+  const mark=(!open&&note)?' <span style="color:var(--bl2);font-weight:700">● note</span>':'';
   cs+=`<div class="ln"><div class="hd">
    <div class="tx" onclick="tog('${l.k}')"><b>${esc(l.t)}${l.o?' <span style="color:var(--mu);font-weight:400">(option)</span>':''}</b>${l.r?`<i>${esc(l.r)}${mark}</i>`:(mark?`<i>${mark}</i>`:'')}</div>
    <button class="st ${cls}" onclick="cyc('${l.k}')">${ico}</button></div>`;
-  if(l.m&&st!=='na'){const mk=l.k+'|'+(CUR==='all'?'all':CUR);
-   cs+=`<div class="mes"><span>${esc(l.m.l)}</span><input value="${esc(g.me[mk]||'')}" onchange="setMe('${mk}',this.value)" placeholder="${esc(l.m.h||'valeur')}" inputmode="decimal"><span>${esc(l.m.u)}</span></div>`;}
-  if(open){const nk2=l.k+'|'+(CUR==='all'?'all':CUR);
+  if(l.m&&st!=='na')
+   cs+=`<div class="mes"><span>${esc(l.m.l)}</span><input value="${esc(g.me[nk]||'')}" onchange="setMe('${nk}',this.value)" placeholder="${esc(l.m.h||'valeur')}" inputmode="decimal"><span>${esc(l.m.u)}</span></div>`;
+  cs+=`<div class="ph" style="padding:0 13px 11px">${(g.ph[nk]||[]).map(p=>`<img src="" data-k="${p}" onclick="delPh('${nk}','${p}')">`).join('')}
+   <button class="add" onclick="addPh('${nk}')">+</button></div>`;
+  if(open){
    const plh=st==='ano'?"Décris l'anomalie — ce que tu as constaté, pas ce que tu supposes"
     :st==='na'?"Pourquoi non réalisé ? (équipement absent, hors saison, inaccessible…)"
-    :"Note, remarque, photo des travaux — facultatif";
-   const miss=st!=='ok'&&!(g.no[nk2]||'').trim();
+    :"Note ou remarque — facultatif";
+   const miss=(st==='ano'||st==='na')&&!note;
    const tid='ta'+l.k.replace('.','_');
-   cs+=`<div class="det on"><div class="tarow"><textarea id="${tid}" style="${miss?'border-color:var(--an);background:#fff8f7':''}" placeholder="${esc(plh)}" onchange="setNo('${nk2}',this.value)">${esc(g.no[nk2]||'')}</textarea>${taMic(tid)}</div>${taLive(tid)}
-   <div class="ph" id="ph_${l.k.replace('.','_')}">${(g.ph[nk2]||[]).map(p=>`<img src="" data-k="${p}" onclick="delPh('${nk2}','${p}')">`).join('')}
-   <button class="add" onclick="addPh('${nk2}')">+</button></div></div>`;}
+   cs+=`<div class="det on" style="padding-top:0"><div class="tarow"><textarea id="${tid}" style="${miss?'border-color:var(--an);background:#fff8f7':''}" placeholder="${esc(plh)}" onchange="setNo('${nk}',this.value)">${esc(g.no[nk]||'')}</textarea>${taMic(tid)}</div>${taLive(tid)}</div>`;}
   cs+='</div>';
  });
  h+=`<div class="card" style="padding:0">${cs}</div>
-  <button class="bs" onclick="rmG('${g.id}')" style="color:var(--an);border-color:var(--an)">Supprimer ce groupe</button>
+  ${g.mode==='mes'?`<div class="card"><h2>Documents joints — CERFA, PV, notices</h2>
+   ${(g.docs||[]).map(d=>`<div class="eq" onclick="openDoc('${d.k}','${esc(d.name)}')">
+     <div class="ic" style="background:#5d6b80;font-size:11px">DOC</div>
+     <div class="tt"><b>${esc(d.name)}</b><span>Enregistré sur l'appareil</span></div>
+     <button onclick="event.stopPropagation();delDoc('${g.id}','${d.k}')" style="background:var(--an);color:#fff;width:38px;height:38px;border-radius:9px;font-weight:700;flex:none">✕</button></div>`).join('')
+    ||'<div class="pad" style="color:var(--mu);text-align:center">Aucun document joint</div>'}
+   <div class="pad"><button class="bs" onclick="addDoc('${g.id}')">+ Joindre un document</button></div></div>`:''}
+  ${RO()?'':`<button class="bs" onclick="rmG('${g.id}')" style="color:var(--an);border-color:var(--an)">Supprimer ce groupe</button>`}
   <div style="height:80px"></div>`;
  app.innerHTML=h;
- app.insertAdjacentHTML('beforeend',`<div class="bar"><button class="bg2" onclick="go({n:'home'})">Retour</button><button class="bp" style="width:auto" onclick="valid('${g.id}')">Valider le groupe</button></div>`);
+ app.insertAdjacentHTML('beforeend',`<div class="bar"><button class="bg2" onclick="backMod('${g.mode||'ent'}')">Retour</button><button class="bp" style="width:auto" onclick="closeInt()">Clôturer l'intervention</button></div>`);
  loadPh();
 }
 function selU(u){CUR=u;render()}
@@ -888,33 +1386,56 @@ function cyc(k){
  const g=C.g.find(x=>x.id===V.g);
  const us=CUR==='all'?g.u.map(x=>x.id):[CUR];
  const cur=stOf(g,k,us[0]);
- const nx={ok:'ano',ano:'na',na:'ok'}[cur];
+ const nx={'':'ok',ok:'ano',ano:'na',na:''}[cur];
  g.st[k]=g.st[k]||{};us.forEach(u=>g.st[k][u]=nx);
  save();render();
 }
 function allOk(){const g=C.g.find(x=>x.id===V.g);const us=CUR==='all'?g.u.map(x=>x.id):[CUR];
- Object.keys(g.st).forEach(k=>us.forEach(u=>{if(g.st[k])delete g.st[k][u]}));save();render();toast('Tout conforme')}
-function valid(id){const g=C.g.find(x=>x.id===id),p=nok(g),ty=T(g.t);
- if(!p.length){g.done=true;save();toast('Groupe validé — tout conforme');return go({n:'home'})}
+ linesOf(g).forEach(l=>{g.st[l.k]=g.st[l.k]||{};us.forEach(u=>g.st[l.k][u]='ok')});save();render();toast('Tout conforme')}
+function backMod(m){go(gsOf(m).length<=1?{n:'home'}:{n:'mod',mode:m})}
+function closeInt(){
+ const P=[]; C.g.forEach(g=>nok(g).forEach(x=>P.push(Object.assign({gn:gName(g)},x))));
+ const vide=P.filter(x=>!x.s).length, an=P.filter(x=>x.s==='ano').length, na=P.filter(x=>x.s==='na').length;
+ const row=x=>'<div style="padding:6px 0;border-bottom:1px solid var(--bd)">'
+  +'<span style="display:inline-block;min-width:88px;font-size:11px;font-weight:700;color:'+(x.s==='ano'?'var(--an)':'var(--na)')+'">'+(x.s==='ano'?'ANOMALIE':x.s==='na'?'NON FAIT':'NON RENSEIGNÉ')+'</span> '
+  +esc(x.t)+' <span style="color:var(--mu)">— '+esc(x.un)+'</span></div>';
+ dlg('<b>Clôturer l\'intervention</b>'
+  +'<div style="color:var(--mu);font-size:14px;margin:5px 0 13px">'+C.g.length+' checklist'+(C.g.length>1?'s':'')+' · '
+  +an+' anomalie'+(an>1?'s':'')+' · '+na+' non réalisé'+(na>1?'s':'')+' · '+vide+' point'+(vide>1?'s':'')+' non renseigné'+(vide>1?'s':'')+'.</div>'
+  +(P.length?P.slice(0,12).map(row).join('')+(P.length>12?'<div style="padding-top:8px;color:var(--mu)">… et '+(P.length-12)+' autre'+(P.length-12>1?'s':''):''):'<div style="color:var(--ok);font-weight:700">Tout est conforme.</div>')
+  +'<div style="color:var(--mu);font-size:13.5px;margin-top:13px">Une fois clôturée, l\'intervention est archivée et disparaît de ton planning. Le PDF s\'ouvre juste après.</div>',
+  {yes:'Clôturer et archiver',no:'Revenir',cb:doClose})}
+function doClose(){
+ C.g.forEach(g=>g.done=true);
+ const e=S.plan.find(x=>x.id===C.i.plan);
+ if(e){e.t1=e.t1||new Date().toISOString();e.st='Terminée';e.closed=true}
+ archive();
+ const a=S.arch[0];
+ C=S.cur=newInt(); save(); go({n:'home'});
+ toast('Intervention clôturée et archivée');
+ setTimeout(()=>{try{pdf(a)}catch(err){}},500)}
+function valid(id){const g=C.g.find(x=>x.id===id),p=nok(g),bk={n:'mod',mode:g.mode||'ent'};
+ if(!p.length){g.done=true;save();toast('Groupe validé — tout conforme');return go(bk)}
  const na=p.filter(x=>x.s==='ano').length, ng=p.length-na;
  const row=x=>'<div style="padding:7px 0;border-bottom:1px solid var(--bd)">'
-  +'<span style="display:inline-block;min-width:58px;font-size:11.5px;font-weight:700;color:'+(x.s==='ano'?'var(--an)':'var(--na)')+'">'+(x.s==='ano'?'ANOMALIE':'NON FAIT')+'</span> '
+  +'<span style="display:inline-block;min-width:88px;font-size:11.5px;font-weight:700;color:'+(x.s==='ano'?'var(--an)':'var(--na)')+'">'+(x.s==='ano'?'ANOMALIE':x.s==='na'?'NON FAIT':'NON RENSEIGNÉ')+'</span> '
   +esc(x.t)+' <span style="color:var(--mu)">— '+esc(x.un)+'</span>'
   +(x.n?'<div style="color:var(--mu);font-size:13.5px;padding-left:58px">'+esc(x.n)+'</div>'
-       :'<div style="color:var(--an);font-size:13.5px;padding-left:58px">sans explication écrite</div>')+'</div>';
- dlg('<b>Récapitulatif — '+esc(g.nom||ty.nom)+'</b>'
+       :(x.s?'<div style="color:var(--an);font-size:13.5px;padding-left:88px">sans explication écrite</div>':''))+'</div>';
+ dlg('<b>Récapitulatif — '+esc(gName(g))+'</b>'
   +'<div style="color:var(--mu);font-size:14px;margin:4px 0 12px">'+g.u.length+' unité'+(g.u.length>1?'s':'')+' · '
   +na+' anomalie'+(na>1?'s':'')+' · '+ng+' non réalisé'+(ng>1?'s':'')+'. Le reste est conforme.</div>'
   +p.slice(0,14).map(row).join('')
   +(p.length>14?'<div style="padding-top:8px;color:var(--mu)">… et '+(p.length-14)+' autre'+(p.length-14>1?'s':'')+'</div>':'')
   +'<div style="color:var(--mu);font-size:13.5px;margin-top:12px">Valide si tu les as bien vérifiées. Sinon reviens corriger.</div>',
   {yes:'Valider quand même',no:'Revenir corriger',
-   cb:()=>{g.done=true;save();toast('Groupe validé');go({n:'home'})}})}
-function rmG(id){ask('Supprimer ce groupe et toute sa saisie ?',()=>{C.g=C.g.filter(x=>x.id!==id);save();go({n:'home'})})}
+   cb:()=>{g.done=true;save();toast('Groupe validé');go(bk)}})}
+function rmG(id){if(RO())return info("Seul le superviseur peut retirer un équipement.");
+ const g=C.g.find(x=>x.id===id),m=g?(g.mode||'ent'):'ent';ask('Supprimer ce groupe et toute sa saisie ?',()=>{C.g=C.g.filter(x=>x.id!==id);save();go(gsOf(m).length?{n:'mod',mode:m}:{n:'home'})})}
 
 /* --- photos --- */
 let PHK=null, PHM='g', PHID=null;
-function phT(){return PHM==='p'?C.p.find(x=>x.id===PHID):PHM==='e'?S.plan.find(x=>x.id===PHID):C.g.find(x=>x.id===V.g)}
+function phT(){return PHM==='p'?C.p.find(x=>x.id===PHID):PHM==='e'?S.plan.find(x=>x.id===PHID):PHM==='i'?C.ins.find(x=>x.id===PHID):C.g.find(x=>x.id===V.g)}
 $('#pick').onchange=async e=>{
  const f=e.target.files[0]; if(!f||!PHK)return;
  const b=await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(f)});
@@ -942,16 +1463,19 @@ function txt(x){
  L.push('Technicien : '+(i.technicien||'—')+'   Date : '+(i.date?i.date.split('-').reverse().join('/'):'—')+(i.visite?'   '+i.visite:''));
  L.push('');
  src.g.forEach(g=>{
-  const ty=T(g.t), ls=lines(ty);
-  L.push('── '+(g.nom||ty.nom).toUpperCase()+' — '+g.u.length+' unité'+(g.u.length>1?'s':''));
+  const ty=T(g.t), ls=linesOf(g);
+  L.push('── '+gName(g).toUpperCase()+' — '+g.u.length+' unité'+(g.u.length>1?'s':''));
   g.u.forEach(u=>{
    const ano=ls.filter(l=>stOf(g,l.k,u.id)==='ano'), na=ls.filter(l=>stOf(g,l.k,u.id)==='na');
    let head=u.n+(u.loc?' ('+u.loc+')':'')+(u.serie?' — n° '+u.serie:'');
-   L.push(head+' : '+(ano.length?ano.length+' anomalie'+(ano.length>1?'s':''):'entretien conforme, RAS'));
+   {const okn=ls.filter(l=>stOf(g,l.k,u.id)==='ok').length;
+    L.push(head+' : '+(ano.length?ano.length+' anomalie'+(ano.length>1?'s':''):(okn?'entretien conforme, RAS':'non renseigné')));}
    if(u.acces)L.push('   Accès : '+u.acces);
    ano.forEach(l=>{const n=g.no[l.k+'|'+u.id]||g.no[l.k+'|all']||'';
     L.push('   ⚠ '+l.t+(n?' : '+n:' : anomalie constatée, non détaillée'));});
    na.forEach(l=>L.push('   – '+l.t+' : non réalisé / sans objet'));
+   {const vi=ls.filter(l=>stOf(g,l.k,u.id)==='');
+    if(vi.length)L.push('   ? '+vi.length+' point'+(vi.length>1?'s':'')+' non renseigné'+(vi.length>1?'s':'')+' : '+vi.slice(0,6).map(l=>l.t).join(', ')+(vi.length>6?'…':''));}
    ls.forEach(l=>{if(stOf(g,l.k,u.id)!=='ok')return;
     const ob=(g.no[l.k+'|'+u.id]||g.no[l.k+'|all']||'').trim();
     if(ob)L.push('   • '+l.t+' : '+ob)});
@@ -973,6 +1497,12 @@ function txt(x){
    const np=(p.ph&&p.ph.photos||[]).length; if(np)L.push('   '+np+' photo'+(np>1?'s':'')+' jointe'+(np>1?'s':''));
   });
   L.push('')}
+ if((src.ins||[]).length){L.push('── INSTALLATIONS');
+  src.ins.forEach((e,n)=>{L.push((n+1)+'. '+(e.nom||'Équipement sans nom'));
+   if(e.note)L.push('   Travaux réalisés : '+e.note);
+   const np=((e.ph&&e.ph.eq||[]).length+(e.ph&&e.ph.trav||[]).length);
+   if(np)L.push('   '+np+' photo'+(np>1?'s':'')+' jointe'+(np>1?'s':''))});
+  L.push('')}
  const tot=src.g.reduce((a,g)=>a+anoCount(g),0);
  L.push('CONCLUSION');
  L.push(src.concl|| (tot?tot+' anomalie(s) relevée(s), voir détail ci-dessus.':'Entretien réalisé conformément aux procédures. Aucune anomalie constatée sur les points contrôlés.'));
@@ -980,7 +1510,7 @@ function txt(x){
 }
 function silo(x){
  const L=[];
- (x||C).g.forEach(g=>{const ty=T(g.t),ls=lines(ty);
+ (x||C).g.forEach(g=>{const ls=linesOf(g);
   g.u.forEach(u=>{
    const ok=ls.filter(l=>stOf(g,l.k,u.id)==='ok'&&!l.o).map(l=>l.t.toLowerCase());
    const ano=ls.filter(l=>stOf(g,l.k,u.id)==='ano');
@@ -1012,6 +1542,14 @@ function vRep(){
 function cp(t,m){navigator.clipboard?navigator.clipboard.writeText(t).then(()=>toast(m),()=>fb(t)):fb(t);
  function fb(x){const a=document.createElement('textarea');a.value=x;document.body.appendChild(a);a.select();document.execCommand('copy');a.remove();toast(m)}}
 
+document.getElementById('docpick').onchange=async e=>{
+ const f=e.target.files[0]; if(!f||!DOCG){e.target.value='';return}
+ if(f.size>8*1024*1024){e.target.value='';return info('Document trop lourd : 8 Mo maximum.')}
+ const d=await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(f)});
+ const k='d'+uid(); await phPut(k,d);
+ const g=C.g.find(x=>x.id===DOCG); if(g){g.docs=g.docs||[];g.docs.push({k,name:f.name})}
+ save(); e.target.value=''; render(); toast('Document joint')};
+document.getElementById('gear').onclick=roleDlg;
 document.getElementById('mno').onclick=mclose;
 document.getElementById('myes').onclick=()=>{const c=MCB;mclose();if(c)c()};
 let PQ={m:'',c:'',go:false};
@@ -1026,7 +1564,7 @@ function srch(mod,code){
    const hc=((p.code||'')+' '+(p.sympt||'')+' '+(p.diag||'')).toLowerCase();
    if((!mod||hm.includes(mod))&&(!code||hc.includes(code)))r.push({k:'p',p,date:iv.i.date||'',client:iv.i.client||''})});
   if(!iv.g)return;
-  iv.g.forEach(g=>{const ty=T(g.t),ls=lines(ty);
+  iv.g.forEach(g=>{const ty=T(g.t),ls=linesOf(g);
    g.u.forEach(u=>ls.forEach(l=>{
     if(stOf(g,l.k,u.id)==='ok')return;
     const n=(g.no[l.k+'|'+u.id]||g.no[l.k+'|all']||'').trim(); if(!n)return;
@@ -1147,6 +1685,21 @@ function vPan(){
    <div style="color:#6b4e00;font-size:13.5px;margin-top:4px">${PQ.m.trim()?'Rien non plus sur « '+esc(PQ.m.trim())+' » en élargissant à tout l\'équipement.':'Aucune correspondance dans la base.'}</div></div>
    <div class="card"><div class="pad" style="text-align:center;color:var(--mu)">Soit le modèle est écrit autrement, soit ce cas n\'a pas encore été rencontré. La base grossit à chaque intervention archivée.</div></div>`):''}
  <div style="height:24px"></div>`}
+function store(id){const a=S.arch.find(x=>x.id===id);if(!a)return;
+ a.stored=true;save();render();
+ toastU((a.i.client||'Intervention')+' rangée au stockage',()=>{a.stored=false;save();render()})}
+function unstore(id){const a=S.arch.find(x=>x.id===id);if(!a)return;a.stored=false;save();render();toast('Ressortie du stockage')}
+function vStore(){
+ document.getElementById('ttl').textContent='Stockage';
+ const L=S.arch.filter(a=>a.stored);
+ app.innerHTML=`<div class="tip">Interventions rangées. Elles restent consultables et réexportables en PDF, mais n'encombrent plus l'accueil.</div>
+ <div class="card"><h2>${L.length} intervention${L.length>1?'s':''} stockée${L.length>1?'s':''}</h2>
+  ${L.map(a=>`<div class="eq">
+   <div class="ic" style="background:#5d6b80" onclick="go({n:'arch',a:'${a.id}'})">OK</div>
+   <div class="tt" onclick="go({n:'arch',a:'${a.id}'})"><b>${esc(a.i.client||'Sans client')}</b><span>${esc(a.i.date?a.i.date.split('-').reverse().join('/'):'')} · ${a.g.length} groupe${a.g.length>1?'s':''}</span></div>
+   <button class="bg2" style="padding:9px 12px;font-size:13px;flex:none" onclick="unstore('${a.id}')">Ressortir</button></div>`).join('')
+   ||'<div class="pad" style="color:var(--mu);text-align:center">Rien au stockage</div>'}
+ </div><div style="height:24px"></div>`}
 function vArch(){const a=S.arch.find(x=>x.id===V.a);if(!a)return go({n:'home'});
  document.getElementById('ttl').textContent='Intervention archivée';
  app.innerHTML=`<div class="tip">Archivée le ${esc(new Date(a.closed).toLocaleString('fr-FR',{dateStyle:'short',timeStyle:'short'}))}. Lecture seule, conservée sur l'appareil.</div>
@@ -1162,8 +1715,8 @@ function repHTML(x){
    <tr><td>Client</td><td>${esc(i.client||'—')}</td><td>Affaire</td><td>${esc(i.affaire||'—')}</td></tr>
    <tr><td>Bâtiment</td><td>${esc(i.batiment||'—')}</td><td>Local</td><td>${esc(i.local||'—')}</td></tr>
    <tr><td>Technicien</td><td>${esc(i.technicien||'—')}</td><td>Date</td><td>${esc(d)}</td></tr></table>`;
- src.g.forEach(g=>{const ty=T(g.t),ls=lines(ty);
-  h+=`<div class="pg">${esc((g.nom||ty.nom).toUpperCase())} — ${g.u.length} unité${g.u.length>1?'s':''}</div>`;
+ src.g.forEach(g=>{const ty=T(g.t),ls=linesOf(g);
+  h+=`<div class="pg">${esc(gName(g).toUpperCase())} — ${g.u.length} unité${g.u.length>1?'s':''}</div>`;
   g.u.forEach(u=>{
    const ano=ls.filter(l=>stOf(g,l.k,u.id)==='ano'), na=ls.filter(l=>stOf(g,l.k,u.id)==='na');
    h+=`<div class="pu pbreak"><b>${esc(u.n)}${u.loc?' ('+esc(u.loc)+')':''}${u.serie?' — n° '+esc(u.serie):''}</b> : ${ano.length?esc(ano.length+' anomalie'+(ano.length>1?'s':'')):'entretien conforme, RAS'}`;

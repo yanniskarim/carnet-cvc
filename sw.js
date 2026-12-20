@@ -1,6 +1,6 @@
 // Carnet CVC — service worker : permet l'ouverture de l'app sans réseau.
 // Après chaque mise à jour de index.html, incrémente le numéro ci-dessous.
-const CACHE = 'carnet-cvc-v3';
+const CACHE = 'carnet-cvc-v12';
 const FILES = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {
